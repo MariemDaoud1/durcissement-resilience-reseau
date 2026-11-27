@@ -4,8 +4,6 @@
 
 **Attaquant RL · Vérificateur exact · Défenseur MILP**
 
-*Projet 15 — Ingénieurs 4ᵉ année, filière réseaux*
-
 ![Python](https://img.shields.io/badge/python-3.11-blue)
 ![Status](https://img.shields.io/badge/statut-en%20d%C3%A9veloppement-orange)
 ![License](https://img.shields.io/badge/licence-acad%C3%A9mique-lightgrey)

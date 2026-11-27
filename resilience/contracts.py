@@ -22,3 +22,27 @@ class TrafficMatrix:
     @property
     def total(self) -> float:
         return float(sum(self.demands.values()))
+
+
+@dataclass(frozen=True, slots=True)
+class FailureModel:
+    k: int                                    
+    allowed_kinds: tuple[ElementKind, ...]      
+    eval_budget: int                            # nb max d'appels à l'évaluateur
+
+
+@dataclass(frozen=True, slots=True)
+class Scenario:
+    failed: frozenset[ElementId] = frozenset()
+    def __len__(self) -> int:
+        return len(self.failed)
+    
+
+@dataclass(frozen=True, slots=True)
+class DamageResult:
+    scenario: Scenario
+    damage: float                               # part du trafic non acheminé ∈ [0,1]
+    mlu: float                                  # utilisation max des liens
+    mode: Literal["fast", "exact"]
+    feasible: bool = True
+    meta: Mapping[str, float] = field(default_factory=dict)   # stocker des infos supplémentaires

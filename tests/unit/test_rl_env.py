@@ -1,7 +1,7 @@
 from resilience.contracts import FailureModel
 from resilience.data.topology import load_edgelist
 from resilience.data.traffic import TrafficMatrix
-from resilience.rl.env import AttackEnv
+from resilience.RL.env import AttackEnv
 
 
 def _env(k=2):

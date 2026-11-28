@@ -23,7 +23,7 @@ def hybrid_attack(topo: Topology, traffic: TrafficMatrix, fm: FailureModel,
     cands["random"] = random_attack(topo, traffic, fm, fast_evaluator, n_trials=n_random)
     cands["greedy"] = greedy_attack(topo, traffic, fm, fast_evaluator)
     if model is not None:
-        from resilience.rl.attacker import rl_attack
+        from resilience.RL.attacker import rl_attack
         cands["rl"] = rl_attack(model, topo, traffic, fm, fast_evaluator)
 
     # GARDE-FOU : ne garder que les scénarios valides (budget k respecté)

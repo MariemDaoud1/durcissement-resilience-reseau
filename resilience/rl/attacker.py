@@ -1,6 +1,6 @@
 from __future__ import annotations
 from resilience.contracts import Topology, TrafficMatrix, FailureModel, Scenario, DamageResult
-from resilience.rl.env import AttackEnv
+from resilience.RL.env import AttackEnv
 
 
 def rl_attack(model, topo: Topology, traffic: TrafficMatrix,

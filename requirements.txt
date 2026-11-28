@@ -4,3 +4,4 @@ pulp
 sb3-contrib>=2.3.0
 gymnasium>=0.29
 numpy
+torch-geometric

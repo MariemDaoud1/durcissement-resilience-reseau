@@ -6,8 +6,8 @@ from resilience.data.topology import load_edgelist
 from resilience.data.traffic import TrafficMatrix
 from resilience.evaluation.fast_ecmp import FastEcmpEvaluator
 from resilience.attack.baselines import greedy_attack, _severity
-from resilience.rl.env import AttackEnv
-from resilience.rl.attacker import rl_attack
+from resilience.RL.env import AttackEnv
+from resilience.RL.attacker import rl_attack
 
 
 def main():

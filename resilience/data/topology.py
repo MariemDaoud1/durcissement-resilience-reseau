@@ -15,7 +15,7 @@ def load_graphml(path: str, graph_id: int, name: str, default_capacity: float = 
 
 
 def load_edgelist(path: str, graph_id: int, name: str) -> Topology:
-    #Charge une topologie fournie par l'utilisateur, format CSV :
+    #Charge une topologie fournie par l'utilisateur, format CSV 
     edges, cap, w, nodes = [], {}, {}, set()
     with open(path) as f:
         for row in csv.DictReader(f):

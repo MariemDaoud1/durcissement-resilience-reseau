@@ -26,6 +26,7 @@ class TrafficMatrix:
 
 @dataclass(frozen=True, slots=True)
 class FailureModel:
+    # nombre d'éléments qui peuvent tomber
     k: int                                    
     allowed_kinds: tuple[ElementKind, ...]      
     eval_budget: int                            # nb max d'appels à l'évaluateur

@@ -1,7 +1,12 @@
 networkx
 pytest
-pulp
+pulp[highs]
 sb3-contrib>=2.3.0
 gymnasium>=0.29
 numpy
 torch-geometric
+streamlit
+pandas
+pyvis
+bcrypt
+pyarrow==19.0.1

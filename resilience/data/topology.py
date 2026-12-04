@@ -21,6 +21,8 @@ def load_edgelist(path: str, graph_id: int, name: str) -> Topology:
         for row in csv.DictReader(f):
             u, v = int(row["u"]), int(row["v"])
             e = (min(u, v), max(u, v))
+            if u == v or e in cap:                 # boucle ou doublon (u,v)/(v,u) : ignoré
+                continue
             edges.append(e)
             nodes |= {u, v}
             cap[e] = float(row.get("capacity") or 1.0)

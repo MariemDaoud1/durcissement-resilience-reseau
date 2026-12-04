@@ -15,7 +15,7 @@ def _goto(ss, page: str, label: str, primary=True):
 
 # ================================================================== Overview
 def overview(ss):
-    st.subheader("Overview")
+    ui.page_header("LABORATOIRE", "Vue d’ensemble", "Suivez votre réseau, lancez une analyse de pannes et identifiez les renforcements utiles.")
     topo = ss.get("network")
     if topo is None:
         ui.empty_state(
@@ -24,6 +24,7 @@ def overview(ss):
         )
         st.write("")
         _goto(ss, "Network", "Créer ou importer un réseau →")
+        _why_guided()
         return
 
     traffic = ss.get("traffic")
@@ -48,11 +49,33 @@ def overview(ss):
 
     st.write("")
     ui.glossaire()
+    _why_guided()
+
+
+def _why_guided():
+    st.divider()
+    st.markdown("### Pourquoi l’attaque GNN-guidée ?")
+    left, right = st.columns([1.25, 1])
+    with left:
+        st.markdown(
+            "Le GNN classe les liens selon leur risque. La recherche vérifie les **8 liens "
+            "les mieux classés** à chaque panne, puis retient celui qui augmente le plus "
+            "les dégâts. Le glouton, lui, teste tous les liens disponibles à chaque étape."
+        )
+    with right:
+        st.markdown(
+            "**Benchmark indicatif**  \n"
+            "Sur les simulations de 20 à 200 nœuds, l’approche guidée a été **2,3 à 9,9× "
+            "plus rapide**. La qualité varie selon la taille : à 50 nœuds, elle a trouvé "
+            "environ **77 %** du dommage du glouton."
+        )
+    st.caption("Mesure préliminaire : trois réseaux synthétiques par taille. Les ratios élevés "
+               "sur certains grands réseaux viennent aussi d’un dommage glouton faible.")
 
 
 # ================================================================== Network
 def network(ss):
-    st.subheader("Network")
+    ui.page_header("CONFIGURATION", "Votre réseau", "Construisez une topologie, importez un CSV ou démarrez avec un exemple.")
     mode = st.radio("mode", ["Construire", "Importer un CSV", "Exemple"],
                     horizontal=True, label_visibility="collapsed")
     if mode == "Construire":
@@ -177,7 +200,7 @@ def _preview_and_use(ss, links, demands, nom):
 
 # ================================================================== Analysis
 def analysis(ss):
-    st.subheader("Analysis")
+    ui.page_header("ÉVALUATION", "Analyser les pannes", "Comparez les stratégies d’attaque et mesurez leur impact sur le trafic.")
     topo = ss.get("network")
     if topo is None:
         ui.empty_state("Chargez d'abord un réseau dans <b>Network</b>.")
@@ -257,7 +280,7 @@ def analysis(ss):
 
 # ================================================================== Results
 def results(ss):
-    st.subheader("Results")
+    ui.page_header("RAPPORT", "Résultats de l’analyse", "Explorez les dommages, les liens critiques et les scénarios trouvés.")
     res = ss.get("last_analysis")
     topo = ss.get("network")
     traffic = ss.get("traffic")
@@ -350,7 +373,8 @@ def results(ss):
 
 # ================================================================== History
 def defense(ss):
-    st.subheader("Defense")
+    ui.page_header("DURCISSEMENT", "Renforcer le réseau", "Testez des ajouts de capacité et de liens contre les pannes trouvées par le GNN-guidé.")
+    st.info("Le dommage affiché est celui trouvé par l’attaque GNN-guidée ; il ne certifie pas le pire scénario global.")
     topo = ss.get("network")
     traffic = ss.get("traffic")
     if topo is None:
@@ -396,7 +420,7 @@ def defense(ss):
 
 
 def history(ss):
-    st.subheader("History")
+    ui.page_header("SUIVI", "Historique", "Retrouvez et comparez les analyses réalisées dans cette session.")
     df = hist.charger(ss.user["id"])
     if df.empty:
         ui.empty_state("Aucune analyse enregistrée.<br>Lancez une analyse dans <b>Analysis</b>.")

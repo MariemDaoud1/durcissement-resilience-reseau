@@ -1,9 +1,9 @@
 from resilience.contracts import FailureModel
 from resilience.data.generate import topology_library
 from resilience.evaluation.fast_ecmp import FastEcmpEvaluator
-from resilience.RL.policy import GNNPolicy
-from resilience.RL.train_gnn import train
-from resilience.RL.generalize import gnn_attack, compare
+from resilience.rl.policy import GNNPolicy
+from resilience.rl.train_gnn import train
+from resilience.rl.generalize import gnn_attack, compare
 
 
 def test_gnn_attaque_sur_reseau_inconnu():

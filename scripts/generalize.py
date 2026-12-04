@@ -3,9 +3,9 @@ import torch
 from resilience.contracts import FailureModel
 from resilience.data.generate import topology_library
 from resilience.evaluation.fast_ecmp import FastEcmpEvaluator
-from resilience.RL.policy import GNNPolicy
-from resilience.RL.train_gnn import train
-from resilience.RL.generalize import gnn_attack, compare
+from resilience.rl.policy import GNNPolicy
+from resilience.rl.train_gnn import train
+from resilience.rl.generalize import gnn_attack, compare
 
 fm = FailureModel(k=2, allowed_kinds=("link",), eval_budget=5000)
 ev = FastEcmpEvaluator()

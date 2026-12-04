@@ -1,7 +1,7 @@
 from __future__ import annotations
 from dataclasses import dataclass, replace
 import itertools
-from typing import Literal
+from typing import Callable, Literal
 from resilience.contracts import Topology, TrafficMatrix, FailureModel, Edge
 from resilience.attack.ranking import worst_scenarios
 
@@ -34,8 +34,10 @@ def apply_reinforcement(topo: Topology, r: Reinforcement) -> Topology:
     return replace(topo, edges=tuple(edges), capacity=cap, weight=w)
 
 
-def worst_damage(topo, traffic, fm, evaluator) -> float:
+def worst_damage(topo, traffic, fm, evaluator, attacker: Callable | None = None) -> float:
     # Renvoie le pire dommage possible pour la topologie donnée, selon l'évaluateur.
+    if attacker is not None:
+        return attacker(topo, traffic, fm, evaluator).damage
     top = worst_scenarios(topo, traffic, fm, evaluator, n_top=1)
     return top[0].damage if top else 0.0
 
@@ -51,18 +53,19 @@ def _candidates(topo: Topology, delta: float, new_link_cap: float) -> list[Reinf
 
 def greedy_defense(topo: Topology, traffic: TrafficMatrix, fm: FailureModel,
                    evaluator, budget: int, delta: float = 5.0,
-                   new_link_cap: float = 5.0):
+                   new_link_cap: float = 5.0,
+                   attacker: Callable | None = None):
     # Défense gloutonne : à chaque pas, applique le renforcement qui réduit le plus le pire dommage.
     plan: list[Reinforcement] = []
     current = topo
-    dmg = worst_damage(current, traffic, fm, evaluator)
+    dmg = worst_damage(current, traffic, fm, evaluator, attacker)
     for _ in range(budget):
         if dmg == 0.0:
             break
         best, best_dmg, best_topo = None, dmg, current
         for r in _candidates(current, delta, new_link_cap):
             cand = apply_reinforcement(current, r)
-            d = worst_damage(cand, traffic, fm, evaluator)
+            d = worst_damage(cand, traffic, fm, evaluator, attacker)
             if d < best_dmg:                 # on garde le renforcement le plus efficace
                 best, best_dmg, best_topo = r, d, cand
         if best is None:                     # plus rien n'améliore

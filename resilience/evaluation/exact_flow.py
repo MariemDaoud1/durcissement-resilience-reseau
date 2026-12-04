@@ -4,6 +4,27 @@ from resilience.contracts import Topology, TrafficMatrix, Scenario, DamageResult
 from resilience.evaluation.base import residual_graph
 
 
+def _var(prob, name, low=None, up=None):
+    # PuLP >= 4 : les variables appartiennent au problème ; PuLP 2.x : LpVariable
+    if hasattr(prob, "add_variable"):
+        return prob.add_variable(name, lowBound=low, upBound=up)
+    return pulp.LpVariable(name, lowBound=low, upBound=up)
+
+
+def lp_solver():
+    # PuLP 2/3 : CBC embarqué ; PuLP 4 : CBC n'est plus fourni -> HiGHS (pip install pulp[highs])
+    if hasattr(pulp, "PULP_CBC_CMD"):
+        return pulp.PULP_CBC_CMD(msg=False)
+    for name in ("HiGHS", "COIN_CMD", "HiGHS_CMD", "GLPK_CMD"):
+        try:
+            solver = pulp.getSolver(name, msg=False)
+            if solver.available():
+                return solver
+        except Exception:
+            continue
+    raise RuntimeError("Aucun solveur LP disponible : pip install \"pulp[highs]\"")
+
+
 class ExactFlowEvaluator:
     #Routage exact (programmation linéaire). Fournit un MINORANT du dommage
 
@@ -23,10 +44,10 @@ class ExactFlowEvaluator:
 
         f, unrouted = {}, {}
         for k, (s, t, d) in enumerate(live):
-            unrouted[k] = pulp.LpVariable(f"u_{k}", lowBound=0, upBound=d)
+            unrouted[k] = _var(prob, f"u_{k}", 0, d)
             for (u, v) in cap:                       # 2 sens par arête
-                f[(k, u, v)] = pulp.LpVariable(f"f_{k}_{u}_{v}", lowBound=0)
-                f[(k, v, u)] = pulp.LpVariable(f"f_{k}_{v}_{u}", lowBound=0)
+                f[(k, u, v)] = _var(prob, f"f_{k}_{u}_{v}", 0)
+                f[(k, v, u)] = _var(prob, f"f_{k}_{v}_{u}", 0)
 
         # objectif : minimiser le trafic non routé
         prob += pulp.lpSum(unrouted.values())
@@ -46,7 +67,9 @@ class ExactFlowEvaluator:
                 f[(k, u, v)] + f[(k, v, u)] for k in range(len(live))
             ) <= c
 
-        prob.solve(pulp.PULP_CBC_CMD(msg=False))
+        out = prob.solve(lp_solver())
+        status = getattr(out, "status", out)      # PuLP 4 : LpSolveStats ; PuLP 2 : int
+        status = int(getattr(status, "value", status))
 
         lp_unrouted = sum((unrouted[k].value() or 0.0) for k in range(len(live)))
         total_unrouted = dead + lp_unrouted
@@ -61,4 +84,4 @@ class ExactFlowEvaluator:
         feasible = (damage == 0.0)        # exact : MLU<=1 par construction
         return DamageResult(scenario, damage, mlu, "exact",
                             feasible=feasible,
-                            meta={"status": float(prob.status)})
+                            meta={"status": float(status)})

@@ -2,8 +2,8 @@ import math
 from resilience.contracts import FailureModel
 from resilience.data.generate import topology_library
 from resilience.evaluation.fast_ecmp import FastEcmpEvaluator
-from resilience.RL.policy import GNNPolicy
-from resilience.RL.train_gnn import train, rollout_episode
+from resilience.rl.policy import GNNPolicy
+from resilience.rl.train_gnn import train, rollout_episode
 
 
 def test_entrainement_tourne_et_loss_finie():

@@ -1,89 +1,101 @@
-"""Entraîne la politique GNN d'attaque et sauvegarde le MEILLEUR modèle.
+"""Entraîne l'attaquant GNN v3 et le sauvegarde dans models/attacker_gnn_v3.pt.
 
-Recette gagnante (identique à scripts/generalize.py) :
-  - on fixe la graine AVANT de créer le modèle (sinon forte variance, modèle effondré) ;
-  - on entraîne K modèles (graines différentes) et on garde le meilleur sur le TRAIN ;
-  - on sauvegarde ce meilleur modèle dans models/attacker_gnn.pt (celui que charge le dashboard).
+1. Étiquetage : sur de petits réseaux variés (5 familles), on énumère tous les scénarios de
+   k pannes -> valeur optimale de chaque lien (cibles certifiées).
+2. Imitation : le GNN apprend à classer les liens comme l'optimum (plusieurs seeds).
+3. Sélection sur un jeu de VALIDATION de réseaux plus grands, jamais vus.
+4. (option) Affinage PPO : PPO_ITERS > 0.
 
-Usage :
-    python -m scripts.train_gnn                 # réglages forts par défaut
-    K=6 ITERS=800 python -m scripts.train_gnn   # plus d'entraînement
+Variables d'environnement : TRAIN_N, VAL_N, SEEDS, EPOCHS, LR, PPO_ITERS, WORKERS.
+Lancer : python -m scripts.train_gnn
 """
+from __future__ import annotations
+
 import os
-import random
 import time
+from math import comb
+from multiprocessing import Pool
 
 import torch
 
+from resilience.attack.baselines import greedy_attack
 from resilience.contracts import FailureModel
-from resilience.data.generate import topology_library
+from resilience.data.generate import mixed_library
 from resilience.evaluation.fast_ecmp import FastEcmpEvaluator
-from resilience.RL.policy import GNNPolicy
-from resilience.RL.train_gnn import train
-from resilience.RL.generalize import gnn_attack, compare
+from resilience.rl.imitation import build_examples, train_imitation
+from resilience.rl.policy import GNNPolicy, save_policy
+from resilience.rl.search import gnn_search_attack
 
-# --- réglages (surchargeables par variables d'environnement) -----------------
-K = int(os.environ.get("K", 4))                     # nombre de graines (best-of-K)
-ITERS = int(os.environ.get("ITERS", 600))           # itérations PPO par modèle
-EP = int(os.environ.get("EP", 32))                  # épisodes par itération
+TRAIN_N = int(os.environ.get("TRAIN_N", 400))
+VAL_N = int(os.environ.get("VAL_N", 30))
+SEEDS = int(os.environ.get("SEEDS", 3))
+EPOCHS = int(os.environ.get("EPOCHS", 40))
 LR = float(os.environ.get("LR", 1e-3))
-
-fm = FailureModel(k=2, allowed_kinds=("link",), eval_budget=5000)
-ev = FastEcmpEvaluator()
-
-libA = topology_library(12, sizes=(6, 8, 10), seed=0)      # réseaux d'ENTRAÎNEMENT
-libB = topology_library(6, sizes=(7, 9, 11), seed=999)     # réseaux JAMAIS VUS
-
-
-def score_train(pol) -> float:
-    # dommage moyen trouvé sur le TRAIN (sert à sélectionner, pas de triche)
-    return sum(gnn_attack(pol, t, tr, fm, ev, n_samples=1).damage for t, tr in libA) / len(libA)
+PPO_ITERS = int(os.environ.get("PPO_ITERS", 0))
+WORKERS = int(os.environ.get("WORKERS", max(1, (os.cpu_count() or 2) - 1)))
+KS = (2, 3)
+MAX_COMBOS = 2600                      # au-delà, l'énumération exacte est trop chère
+CHECKPOINT = "models/attacker_gnn_v3.pt"
 
 
-def main():
-    t0 = time.time()
-    print(f"Entraînement de {K} modèles  (iters={ITERS}, episodes/iter={EP}, lr={LR})")
-    print("on garde le meilleur sur le TRAIN...\n")
+def _label(args):
+    torch.set_num_threads(1)
+    i, topo, tm = args
+    ev = FastEcmpEvaluator()
+    out = []
+    for k in KS:
+        if comb(len(topo.edges), k) <= MAX_COMBOS:
+            ex, _ = build_examples(topo, tm, k, ev, seed=i)
+            out += ex
+    return out
 
-    best_pol, best_sc = None, -1.0
-    for s in range(K):
-        torch.manual_seed(s)
-        random.seed(s)                               # graine AVANT la création du modèle (la clé !)
-        pol = GNNPolicy()
-        pol, hist = train(pol, libA, fm, ev, iters=ITERS, episodes_per_iter=EP, lr=LR, seed=s)
-        sc = score_train(pol)
-        flag = "  <= meilleur" if sc > best_sc else ""
-        print(f"  seed {s}: dommage moyen (train) = {sc:.3f}   "
-              f"perte {hist[0]:.2f}->{hist[-1]:.2f}{flag}")
-        if sc > best_sc:
-            best_pol, best_sc = pol, sc
+
+def validation(policy, lib, ev) -> float:
+    # rapport moyen dommage(GNN+recherche) / dommage(glouton) ; >1 = meilleur que le glouton
+    ratios = []
+    for topo, tm in lib:
+        for k in KS:
+            fm = FailureModel(k=k, allowed_kinds=("link",), eval_budget=100_000)
+            g = greedy_attack(topo, tm, fm, ev).damage
+            s = gnn_search_attack(policy, topo, tm, fm, ev).damage
+            ratios.append(s / g if g > 1e-9 else 1.0)
+    return sum(ratios) / len(ratios)
+
+
+def main() -> None:
+    t0 = time.perf_counter()
+    train_lib = mixed_library(TRAIN_N, sizes=(8, 10, 12, 14), seed=0)
+    val_lib = mixed_library(VAL_N, sizes=(16, 20, 24), seed=50_000)
+    print(f"train={TRAIN_N} réseaux, validation={VAL_N} (plus grands), seeds={SEEDS}, "
+          f"epochs={EPOCHS}, workers={WORKERS}", flush=True)
+
+    with Pool(WORKERS) as pool:
+        chunks = pool.map(_label, [(i, t, tm) for i, (t, tm) in enumerate(train_lib)], chunksize=4)
+    examples = [e for c in chunks for e in c]
+    print(f"{len(examples)} états étiquetés par l'optimum en {time.perf_counter() - t0:.0f}s", flush=True)
+
+    ev = FastEcmpEvaluator()
+    best, best_score = None, float("-inf")
+    for seed in range(SEEDS):
+        torch.manual_seed(seed)
+        policy, hist = train_imitation(GNNPolicy(), examples, epochs=EPOCHS, lr=LR, seed=seed)
+        if PPO_ITERS > 0:
+            from resilience.rl.train_gnn import train
+            fm = FailureModel(k=3, allowed_kinds=("link",), eval_budget=100_000)
+            policy, _ = train(policy, train_lib, fm, ev, iters=PPO_ITERS,
+                              episodes_per_iter=16, lr=LR / 10, seed=seed)
+            policy.eval()
+        score = validation(policy, val_lib, ev)
+        print(f"seed={seed}: loss {hist[0]:.3f}->{hist[-1]:.3f} ; "
+              f"validation GNN/glouton = {score:.3f}", flush=True)
+        if score > best_score:
+            best, best_score = policy, score
 
     os.makedirs("models", exist_ok=True)
-    torch.save(best_pol.state_dict(), "models/attacker_gnn.pt")
-    print(f"\n-> meilleur modèle sauvegardé (score train = {best_sc:.3f}) "
-          f"dans models/attacker_gnn.pt")
-
-    # --- vérification de généralisation sur des réseaux JAMAIS VUS -----------
-    print("\n=== Test sur des réseaux JAMAIS VUS (seed=999, tailles 7/9/11) ===")
-    print(f"{'réseau':<8}{'GNN argmax':>12}{'GNN propose':>13}{'glouton':>10}")
-    rows = compare(best_pol, libB, fm, ev, n_samples=32)
-    ta = tp = tg = 0.0
-    for r in rows:
-        ta += r["argmax"]; tp += r["gnn"]; tg += r["glouton"]
-        print(f"{r['reseau']:<8}{r['argmax']:>12.3f}{r['gnn']:>13.3f}{r['glouton']:>10.3f}")
-    n = len(rows)
-    print("-" * 43)
-    print(f"{'moyenne':<8}{ta/n:>12.3f}{tp/n:>13.3f}{tg/n:>10.3f}")
-
-    ratio = tp / tg if tg > 1e-9 else 1.0
-    print(f"\nGNN 'propose+valide' = {ratio*100:.0f}% des dégâts du glouton sur réseaux jamais vus.")
-    if ratio >= 0.9:
-        print("=> Généralisation fiable.")
-    elif ratio >= 0.6:
-        print("=> Généralisation réussie, perfectible (augmenter K / ITERS).")
-    else:
-        print("=> Généralisation insuffisante : augmenter K / ITERS.")
-    print(f"\n(terminé en {(time.time()-t0)/60:.1f} min)")
+    save_policy(best, CHECKPOINT, validation_ratio_vs_greedy=best_score,
+                train_networks=TRAIN_N, epochs=EPOCHS)
+    print(f"retenu : validation={best_score:.3f} -> {CHECKPOINT} "
+          f"({time.perf_counter() - t0:.0f}s)", flush=True)
 
 
 if __name__ == "__main__":

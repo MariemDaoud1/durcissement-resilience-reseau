@@ -1,43 +1,59 @@
 from __future__ import annotations
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
-from torch_geometric.nn import SAGEConv
+from torch_geometric.nn import GINEConv
 from torch_geometric.data import Data
+from resilience.rl.features import NODE_DIM, LINK_DIM
+
+ARCH_VERSION = 3
 
 
 class GNNPolicy(nn.Module):
-    # Réseau de neurones graphes pour l'attaque RL. Encode le graphe et produit des scores par lien + une valeur globale.
+    """GNN attaquant (v3). Encode le graphe et produit un score par lien + une valeur globale.
 
-    def __init__(self, node_dim: int = 4, link_dim: int = 5,
+    - GINEConv : les messages utilisent les features des liens (capacité, charge, saturation…),
+      ce que SAGEConv (v2) ignorait ;
+    - tête de lien symétrique en (u, v) : [h_u + h_v, |h_u - h_v|, features du lien, contexte] ;
+    - LayerNorm + connexions résiduelles : stable quelle que soit la taille du réseau.
+    """
+
+    def __init__(self, node_dim: int = NODE_DIM, link_dim: int = LINK_DIM,
                  hidden: int = 64, layers: int = 3):
         super().__init__()
+        self.config = {"node_dim": node_dim, "link_dim": link_dim,
+                       "hidden": hidden, "layers": layers}
         self.enc = nn.Linear(node_dim, hidden)
-        self.convs = nn.ModuleList(SAGEConv(hidden, hidden) for _ in range(layers))
-        # tête d'action : [h_u, h_v, features_lien] -> score
+        self.convs = nn.ModuleList(
+            GINEConv(nn.Sequential(nn.Linear(hidden, hidden), nn.ReLU(),
+                                   nn.Linear(hidden, hidden)),
+                     train_eps=True, edge_dim=link_dim)
+            for _ in range(layers))
+        self.norms = nn.ModuleList(nn.LayerNorm(hidden) for _ in range(layers))
         self.link_head = nn.Sequential(
-            nn.Linear(2 * hidden + link_dim, hidden), nn.ReLU(),
+            nn.Linear(3 * hidden + link_dim, hidden), nn.ReLU(),
+            nn.Linear(hidden, hidden), nn.ReLU(),
             nn.Linear(hidden, 1),
         )
-        # tête de valeur (baseline PPO) : contexte global -> scalaire
         self.value_head = nn.Sequential(
             nn.Linear(hidden, hidden), nn.ReLU(),
             nn.Linear(hidden, 1),
         )
 
     def embed(self, data: Data) -> torch.Tensor:
-        h = F.relu(self.enc(data.x))
-        for conv in self.convs:
-            h = h + F.relu(conv(h, data.edge_index))   
-        return h                                        
+        h = torch.relu(self.enc(data.x))
+        for conv, norm in zip(self.convs, self.norms):
+            h = norm(h + torch.relu(conv(h, data.edge_index, data.edge_attr)))
+        return h
 
     def forward(self, data: Data):
         h = self.embed(data)
+        ctx = h.mean(dim=0)
         u, v = data.link_endpoints[:, 0], data.link_endpoints[:, 1]
-        feats = torch.cat([h[u], h[v], data.link_attr], dim=1)   
-        logits = self.link_head(feats).squeeze(-1)               
+        feats = torch.cat([h[u] + h[v], (h[u] - h[v]).abs(), data.link_attr,
+                           ctx.expand(u.shape[0], -1)], dim=1)
+        logits = self.link_head(feats).squeeze(-1)
         logits = logits.masked_fill(~data.link_mask, float("-inf"))
-        value = self.value_head(h.mean(dim=0)).squeeze(-1)       
+        value = self.value_head(ctx).squeeze(-1)
         return logits, value
 
     @torch.no_grad()
@@ -53,3 +69,19 @@ class GNNPolicy(nn.Module):
         logits, value = self.forward(data)
         dist = torch.distributions.Categorical(logits=logits)
         return dist.log_prob(action), dist.entropy(), value
+
+
+def save_policy(policy: GNNPolicy, path: str, **meta) -> None:
+    torch.save({"arch": ARCH_VERSION, "config": policy.config,
+                "state_dict": policy.state_dict(), "meta": meta}, path)
+
+
+def load_policy(path: str) -> GNNPolicy:
+    ckpt = torch.load(path, map_location="cpu", weights_only=True)
+    if not isinstance(ckpt, dict) or ckpt.get("arch") != ARCH_VERSION:
+        raise ValueError(f"{path} : checkpoint d'une ancienne architecture (attendu v{ARCH_VERSION}). "
+                         "Ré-entraînez avec `python -m scripts.train_gnn`.")
+    policy = GNNPolicy(**ckpt["config"])
+    policy.load_state_dict(ckpt["state_dict"])
+    policy.eval()
+    return policy

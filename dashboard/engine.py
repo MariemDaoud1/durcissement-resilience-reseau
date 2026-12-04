@@ -13,7 +13,7 @@ from resilience.failure.scenario import elements
 from resilience.defense.reinforce import greedy_defense, worst_damage
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MODELE_GNN = os.path.join(ROOT, "models", "attacker_gnn.pt")
+MODELE_GNN = os.path.join(ROOT, "models", "attacker_gnn_v3.pt")
 EVAL = FastEcmpEvaluator()
 EVAL_EXACT = ExactFlowEvaluator()
 
@@ -54,11 +54,8 @@ def charger_gnn():
     if not gnn_disponible():
         return None
     try:
-        import torch
-        from resilience.RL.policy import GNNPolicy
-        pol = GNNPolicy()
-        pol.load_state_dict(torch.load(MODELE_GNN, map_location="cpu"))
-        pol.eval()
+        from resilience.rl.policy import load_policy
+        pol = load_policy(MODELE_GNN)
         _GNN["model"] = pol
         return pol
     except Exception:
@@ -91,8 +88,8 @@ def run_analysis(topo, traffic, k, kinds, budget, method, evaluator_name, n_top=
         if pol is None:
             raise RuntimeError("Modèle GNN introuvable. Entraînez-le avec "
                                "`python -m scripts.train_gnn`.")
-        from resilience.RL.generalize import gnn_attack
-        best = gnn_attack(pol, topo, traffic, fm, ev, n_samples=16)
+        from resilience.rl.search import gnn_search_attack
+        best = gnn_search_attack(pol, topo, traffic, fm, ev)
         source = "gnn"
     elif method == "Hybrid":
         from resilience.attack.baselines import _severity
@@ -102,8 +99,9 @@ def run_analysis(topo, traffic, k, kinds, budget, method, evaluator_name, n_top=
         }
         pol = charger_gnn()
         if pol is not None:
-            from resilience.RL.generalize import gnn_attack
-            cands["gnn"] = gnn_attack(pol, topo, traffic, fm, ev, n_samples=16)
+            from resilience.rl.search import gnn_search_attack
+            if tuple(kinds) == ("link",):           # le GNN ne gère que les pannes de liens
+                cands["gnn"] = gnn_search_attack(pol, topo, traffic, fm, ev)
         source = max(cands, key=lambda n: _severity(cands[n]))
         best = cands[source]
     else:
@@ -111,6 +109,11 @@ def run_analysis(topo, traffic, k, kinds, budget, method, evaluator_name, n_top=
     dt = time.perf_counter() - t0
 
     ranking = worst_scenarios(topo, traffic, fm, ev, n_top=n_top)
+    # le classement est échantillonné sur les gros réseaux : on y ajoute toujours l'attaque
+    # retenue pour que la liste ne contredise jamais le KPI principal
+    if best.scenario.failed and all(r.scenario != best.scenario for r in ranking):
+        from resilience.attack.baselines import _severity as _sev
+        ranking = sorted(ranking + [best], key=_sev, reverse=True)[:n_top]
     return {
         "method": method, "source": source, "evaluator": evaluator_name,
         "k": int(k), "kinds": list(kinds), "budget": int(budget),
@@ -164,10 +167,19 @@ def durcir(topo, traffic, k, kinds, budget, evaluator_name,
     # plan de renforcement glouton : réduit le pire dommage
     fm = _fm(k, kinds, 5000)
     ev = _evaluator(evaluator_name)
-    avant = worst_damage(topo, traffic, fm, ev)
+    if tuple(kinds) != ("link",):
+        raise ValueError("La défense guidée par GNN prend en charge les pannes de liens uniquement.")
+    pol = charger_gnn()
+    if pol is None:
+        raise RuntimeError("Modèle GNN v3 introuvable. Exécutez `python -m scripts.train_gnn`.")
+    from resilience.rl.generalize import guided_gnn_attack
+    attacker = lambda t, tr, failure_model, evaluator: guided_gnn_attack(
+        pol, t, tr, failure_model, evaluator)
+    avant = worst_damage(topo, traffic, fm, ev, attacker=attacker)
     plan, topo2, apres = greedy_defense(topo, traffic, fm, ev,
                                         budget=int(budget), delta=delta,
-                                        new_link_cap=new_link_cap)
+                                        new_link_cap=new_link_cap,
+                                        attacker=attacker)
     return {"avant": avant, "apres": apres,
             "plan": [r.describe() for r in plan], "reinforced": topo2}
 

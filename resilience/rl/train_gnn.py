@@ -2,7 +2,7 @@ from __future__ import annotations
 import random
 import torch
 from resilience.contracts import Scenario
-from resilience.RL.features import to_graph_data
+from resilience.rl.features import to_graph_data
 
 
 def _severity(r) -> float:

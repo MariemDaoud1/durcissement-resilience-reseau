@@ -17,13 +17,22 @@ def test_exact_intact_zero():
     assert r.damage == 0.0 and r.feasible is True
     assert r.mlu <= 1.0 + 1e-6
 
-def test_exact_minore_fast():                 # exact >= fast, toujours
+def test_encadrement_fast_exact():
+    # déconnexion seule  <=  exact (routage optimal)  <=  fast ECMP avec saturation
     topo, traffic, fa, ex = _setup()
     sc = Scenario(frozenset({"l:4"}))
-    assert ex.evaluate(topo, traffic, sc).damage >= fa.evaluate(topo, traffic, sc).damage
+    deconnexion = FastEcmpEvaluator(congestion=False).evaluate(topo, traffic, sc).damage
+    exact = ex.evaluate(topo, traffic, sc).damage
+    rapide = fa.evaluate(topo, traffic, sc).damage
+    assert deconnexion <= exact + 1e-9 <= rapide + 2e-9
 
-def test_exact_voit_la_surcharge():           # ce que fast rate, exact le chiffre
+
+def test_fast_voit_la_surcharge():
+    # avant : fast ne comptait que les coupures et renvoyait 0 ici ; il compte désormais
+    # le trafic perdu par saturation, comme l'exact
     topo, traffic, fa, ex = _setup()
     sc = Scenario(frozenset({"l:4"}))
-    assert fa.evaluate(topo, traffic, sc).damage == 0.0     # fast : rien de coupé
-    assert ex.evaluate(topo, traffic, sc).damage > 0.0      # exact : pertes réelles
+    assert FastEcmpEvaluator(congestion=False).evaluate(topo, traffic, sc).damage == 0.0
+    assert ex.evaluate(topo, traffic, sc).damage > 0.0
+    r = fa.evaluate(topo, traffic, sc)
+    assert r.damage > 0.0 and r.meta["congestion_damage"] > 0.0

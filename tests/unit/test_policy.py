@@ -1,8 +1,8 @@
 import torch
 from resilience.contracts import Scenario
 from resilience.data.generate import random_topology, random_traffic
-from resilience.RL.features import to_graph_data
-from resilience.RL.policy import GNNPolicy
+from resilience.rl.features import to_graph_data
+from resilience.rl.policy import GNNPolicy
 
 
 def _data(n, gid, seed=0, scenario=None):

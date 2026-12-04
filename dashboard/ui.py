@@ -12,7 +12,7 @@ _CSS = f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
 :root {{ --mono:ui-monospace,SFMono-Regular,Menlo,monospace; --accent:{ACCENT}; --mute:{MUTE}; --border:{BORDER}; }}
-html, body, [class*="css"] {{ font-family:'DM Sans',sans-serif; }}
+html, body, [class*="css"] {{ font-family:'DM Sans','Segoe UI',system-ui,-apple-system,sans-serif; }}
 #MainMenu, footer {{visibility:hidden}}
 [data-testid="stSidebar"] {{display:none}}
 [data-testid="stHeader"] {{background:transparent}}
@@ -30,7 +30,7 @@ html, body, [class*="css"] {{ font-family:'DM Sans',sans-serif; }}
 .page-title {{font:600 2rem/1.12 'Space Grotesk',sans-serif;letter-spacing:-.045em;color:#172b3a}}
 .page-desc {{margin-top:.45rem;color:{MUTE};font-size:.98rem;max-width:780px;line-height:1.5}}
 .section-title {{font:600 1.05rem 'Space Grotesk',sans-serif;color:#203949;margin:.25rem 0 .7rem}}
-.kpi {{border:1px solid #e4eaf0;border-radius:15px;padding:17px 18px;background:rgba(255,255,255,.92);box-shadow:0 5px 18px rgba(24,52,71,.035);min-height:94px}}
+.kpi {{border:1px solid #e4eaf0;border-radius:15px;padding:17px 18px;background:rgba(255,255,255,.92);box-shadow:0 5px 18px rgba(24,52,71,.035);min-height:112px;height:100%}}
 .kpi .v {{font:600 1.62rem/1.2 'Space Grotesk',sans-serif;color:#17394b;font-variant-numeric:tabular-nums}}
 .kpi .l {{margin-top:7px;color:{MUTE};font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em}}
 .empty {{border:1px dashed #b9d1dc;border-radius:18px;padding:42px 26px;text-align:center;color:{MUTE};background:rgba(255,255,255,.7)}}
@@ -42,8 +42,21 @@ html, body, [class*="css"] {{ font-family:'DM Sans',sans-serif; }}
 [data-testid="stTabs"] button {{font-weight:600}}
 [data-testid="stExpander"] {{border:1px solid #e4eaf0;border-radius:12px;background:rgba(255,255,255,.75)}}
 .mono {{font-family:var(--mono);font-variant-numeric:tabular-nums}}
+.legend {{display:flex;flex-wrap:wrap;gap:6px 14px;margin:.35rem 0 .2rem;font-size:.78rem;color:#3b5160}}
+.legend span {{display:inline-flex;align-items:center;gap:6px}}
+.legend i {{display:inline-block;width:18px;height:6px;border-radius:3px}}
+.legend i.dash {{background:repeating-linear-gradient(90deg,#3a3f45 0 5px,transparent 5px 9px)!important}}
+.steps {{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:.4rem 0 .6rem}}
+.step {{border:1px solid #e4eaf0;border-radius:15px;padding:16px 18px;background:rgba(255,255,255,.92)}}
+.step .n {{font:700 .7rem 'DM Sans',sans-serif;letter-spacing:.12em;color:{ACCENT};text-transform:uppercase}}
+.step .t {{font:600 1.05rem 'Space Grotesk','Segoe UI',sans-serif;color:#172b3a;margin:.3rem 0 .25rem}}
+.step .d {{color:{MUTE};font-size:.86rem;line-height:1.45}}
+.kpi .s {{margin-top:4px;color:{MUTE};font-size:.78rem}}
+.badge {{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.74rem;font-weight:700;letter-spacing:.04em}}
+.badge.ok {{background:#e3f5e8;color:#006c10}}
+.badge.warn {{background:#fff4dc;color:#8a5a00}}
 h1,h2,h3 {{font-family:'Space Grotesk',sans-serif;letter-spacing:-.035em}}
-@media (max-width:800px) {{.block-container {{padding:1rem 1rem 2rem}}.page-title {{font-size:1.65rem}}}}
+@media (max-width:800px) {{.block-container {{padding:1rem 1rem 2rem}}.page-title {{font-size:1.65rem}}.steps {{grid-template-columns:1fr}}}}
 </style>
 """
 
@@ -62,6 +75,10 @@ _TIPS = {
     "k": "Nombre maximal d’éléments pouvant tomber simultanément.",
     "Scénario": "Ensemble précis d’éléments supposés tomber simultanément.",
     "Faisable sous attaque": "Oui signifie que tout le trafic est encore acheminé après les pannes.",
+    "Certifié": "Toutes les combinaisons de k pannes ont été testées en routage optimal : "
+                "aucune ne fait pire que la valeur annoncée.",
+    "Saturation": "Un lien chargé au-delà de sa capacité perd l'excédent : ce trafic compte "
+                  "dans le dommage, même si aucun chemin n'est coupé.",
 }
 
 
@@ -97,7 +114,7 @@ def topbar(ss):
     for index, name in enumerate(NAV):
         kind = "primary" if ss.page == name else "secondary"
         if cols[index].button(labels[name], key=f"nav_{name}",
-                              use_container_width=True, type=kind):
+                              width="stretch", type=kind):
             ss.page = name
             st.rerun()
     st.markdown("<div class='sep'></div>", unsafe_allow_html=True)
@@ -111,9 +128,39 @@ def page_header(eyebrow: str, title: str, description: str):
     )
 
 
-def kpi(col, value, label):
-    col.markdown(f"<div class='kpi'><div class='v'>{value}</div><div class='l'>{label}</div></div>",
-                 unsafe_allow_html=True)
+def kpi(col, value, label, sub: str = ""):
+    sub_html = f"<div class='s'>{sub}</div>" if sub else ""
+    col.markdown(f"<div class='kpi'><div class='v'>{value}</div><div class='l'>{label}</div>"
+                 f"{sub_html}</div>", unsafe_allow_html=True)
+
+
+def graph(html: str, height: int):
+    # graphe vis.js dans un iframe (st.iframe depuis Streamlit 1.56 ; repli sur l'ancienne API)
+    if hasattr(st, "iframe"):
+        st.iframe(html, height=height)
+    else:
+        import streamlit.components.v1 as components
+        components.html(html, height=height)
+
+
+def legend(items):
+    """Légende en pastilles : items = [(libellé, couleur)] ; couleur 'dash' = pointillés."""
+    html = "".join(
+        f"<span><i class='dash'></i>{lab}</span>" if col == "dash"
+        else f"<span><i style='background:{col}'></i>{lab}</span>" for lab, col in items)
+    st.markdown(f"<div class='legend'>{html}</div>", unsafe_allow_html=True)
+
+
+def steps(items):
+    """Bandeau « comment ça marche » : items = [(numéro, titre, description)]."""
+    html = "".join(f"<div class='step'><div class='n'>{n}</div><div class='t'>{t}</div>"
+                   f"<div class='d'>{d}</div></div>" for n, t, d in items)
+    st.markdown(f"<div class='steps'>{html}</div>", unsafe_allow_html=True)
+
+
+def badge(text: str, ok: bool = True):
+    st.markdown(f"<span class='badge {'ok' if ok else 'warn'}'>{text}</span>",
+                unsafe_allow_html=True)
 
 
 def empty_state(message: str):

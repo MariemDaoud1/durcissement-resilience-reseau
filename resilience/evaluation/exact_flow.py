@@ -11,13 +11,14 @@ def _var(prob, name, low=None, up=None):
     return pulp.LpVariable(name, lowBound=low, upBound=up)
 
 
-def lp_solver():
+def lp_solver(**options):
     # PuLP 2/3 : CBC embarqué ; PuLP 4 : CBC n'est plus fourni -> HiGHS (pip install pulp[highs])
+    # options : timeLimit, gapRel (acceptées par CBC et HiGHS)
     if hasattr(pulp, "PULP_CBC_CMD"):
-        return pulp.PULP_CBC_CMD(msg=False)
+        return pulp.PULP_CBC_CMD(msg=False, **options)
     for name in ("HiGHS", "COIN_CMD", "HiGHS_CMD", "GLPK_CMD"):
         try:
-            solver = pulp.getSolver(name, msg=False)
+            solver = pulp.getSolver(name, msg=False, **options)
             if solver.available():
                 return solver
         except Exception:

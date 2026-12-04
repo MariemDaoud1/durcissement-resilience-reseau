@@ -7,7 +7,11 @@ import streamlit as st
 
 from dashboard import ui, views
 
-st.set_page_config(page_title="Résilience Réseau", page_icon="◈", layout="wide")
+LOGO = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "branding", "Logo")
+st.set_page_config(page_title="TREMPE — Résilience réseau",
+                   page_icon=os.path.join(LOGO, "export", "symbol", "favicon-32.png"), layout="wide")
+st.logo(os.path.join(LOGO, "trempe-horizontal.svg"), size="large",
+        icon_image=os.path.join(LOGO, "trempe-symbol.svg"))
 ui.inject_css()
 
 ss = st.session_state

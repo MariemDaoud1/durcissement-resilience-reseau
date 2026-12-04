@@ -1,0 +1,1109 @@
+% =====================================================================
+%  Mise en page inspirée des articles de revue Wiley (Concurrency and
+%  Computation: Practice and Experience) : police Source Serif, deux
+%  colonnes, titres « 1 | Introduction », résumé en encadré gris,
+%  références numérotées « A. Nom, B. Nom, and C. Nom, "Titre," Revue
+%  vol, no. n (année): pages. »
+%  Compilation : pdfLaTeX + Biber (Overleaf le détecte automatiquement).
+% =====================================================================
+\documentclass[11pt,a4paper,twoside,twocolumn]{article}
+
+% ------------------------------------------------------------------ polices et langue
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amsthm}
+\usepackage{sourceserifpro}                 % police du texte (comme la revue Wiley)
+\usepackage{newtxmath}                      % mathématiques en italique de type Times
+\usepackage[english,french]{babel}
+\frenchsetup{StandardItemLabels=true, AutoSpacePunctuation=false,
+             CustomiseFigTabCaptions=false, SmallCapsFigTabCaptions=false}
+\usepackage{csquotes}
+
+% ------------------------------------------------------------------ page
+\usepackage[a4paper,top=2.0cm,bottom=2.7cm,inner=2.0cm,outer=2.0cm,
+            columnsep=0.75cm,footskip=0.9cm]{geometry}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{pifont}
+
+% ------------------------------------------------------------------ contenu
+\usepackage{booktabs,tabularx,multirow}
+\setlength{\heavyrulewidth}{0.9pt}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{caption}
+\DeclareCaptionLabelSeparator{barre}{\quad|\quad}
+\captionsetup{font=small, labelfont=bf, labelsep=barre, justification=justified,
+              singlelinecheck=false, skip=5pt}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{siunitx}
+\sisetup{output-decimal-marker={,}, group-separator={\,}, group-minimum-digits=4}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,babel}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepgfplotslibrary{groupplots}
+
+% ------------------------------------------------------------------ bibliographie (style Wiley)
+\usepackage[backend=biber, style=numeric-comp, sorting=none,
+            maxbibnames=5, minbibnames=3, giveninits=true,
+            date=year, doi=false, url=false, isbn=false, eprint=false,
+            language=english, autolang=none]{biblatex}
+\addbibresource{refs.bib}
+\DefineBibliographyExtras{english}{\uspunctuation}
+\DefineBibliographyStrings{english}{in={in}}
+\DeclareNameAlias{default}{given-family}
+\DeclareNameAlias{sortname}{given-family}
+\renewcommand*{\newunitpunct}{\addcomma\space}
+\renewbibmacro*{in:}{\ifentrytype{article}{}{\printtext{\bibstring{in}\addspace}}}
+\renewbibmacro*{volume+number+eid}{%
+  \printfield{volume}%
+  \iffieldundef{number}{}{\setunit*{\addcomma\space}\printtext{no.\addnbspace}\printfield{number}}}
+\renewbibmacro*{publisher+location+date}{%
+  \setunit{\addspace}%
+  \printtext[parens]{\printlist{publisher}\setunit*{\addcomma\space}\usebibmacro{date}}\newunit}
+\renewbibmacro*{institution+location+date}{%
+  \setunit{\addspace}%
+  \printtext[parens]{\printlist{institution}\setunit*{\addcomma\space}\usebibmacro{date}}\newunit}
+\DeclareFieldFormat{pages}{#1}
+\renewcommand*{\bibpagespunct}{\ifentrytype{article}{\addcolon\space}{\addspace}}
+\DeclareFieldFormat{labelnumberwidth}{#1\adddot}
+\AtEveryBibitem{\clearfield{issn}\clearlist{language}\clearfield{month}}
+\renewcommand*{\bibfont}{\small}
+\setlength{\bibitemsep}{0.45\baselineskip}
+
+\definecolor{lien}{HTML}{1F4FB5}
+\usepackage[colorlinks=true, linkcolor=lien, citecolor=lien, urlcolor=lien]{hyperref}
+
+% ------------------------------------------------------------------ paragraphes, titres, listes
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.7\baselineskip plus 2pt minus 1pt}
+\titleformat{\section}{\normalfont\large\bfseries\raggedright}{\thesection\quad|\quad}{0pt}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries\raggedright}{\thesubsection\quad|\quad}{0pt}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries\itshape\raggedright}{\thesubsubsection\quad|\quad}{0pt}{}
+\titleformat{\paragraph}[runin]{\normalfont\bfseries}{}{0pt}{}[~:]
+\titlespacing*{\section}{0pt}{16pt plus 3pt minus 2pt}{4pt plus 1pt}
+\titlespacing*{\subsection}{0pt}{12pt plus 3pt minus 2pt}{3pt plus 1pt}
+\titlespacing*{\subsubsection}{0pt}{9pt plus 2pt minus 2pt}{2pt}
+\titlespacing*{\paragraph}{0pt}{0pt}{0.5em}
+\setlist[itemize]{label=--, leftmargin=1.6em, itemsep=0.45\baselineskip, parsep=0pt, topsep=2pt}
+
+% ------------------------------------------------------------------ pied de page (style Wiley)
+\newcommand{\revue}{Rapport de projet -- Réseaux haut débit}
+\newcommand{\pagesur}{\thepage{} sur \pageref*{LastPage}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[LE,RO]{\small\pagesur}
+\fancyfoot[RE]{\small\itshape\revue, 2026}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\fancypagestyle{premiere}{%
+  \fancyhf{}%
+  \renewcommand{\footrulewidth}{0pt}%
+  \fancyhead[L]{\small\bfseries\itshape\revue}%
+  \fancyhead[R]{\large\bfseries INSAT}%
+  \fancyfoot[C]{\parbox[t]{\textwidth}{%
+    \makebox[\textwidth]{\color{black!45}\dotfill}\\[2pt]
+    {\footnotesize\copyright{} 2026 Les auteurs. Rapport réalisé dans le cadre du module
+    Réseaux haut débit.}\\[6pt]
+    \rule{\textwidth}{0.4pt}\\[1pt]
+    {\small\itshape\revue, 2026}\hfill{\small\pagesur}}}}
+
+% ------------------------------------------------------------------ légendes
+\addto\captionsfrench{\renewcommand{\figurename}{FIGURE}\renewcommand{\tablename}{TABLEAU}}
+\floatname{algorithm}{Algorithme}
+\setlength{\textfloatsep}{12pt plus 2pt minus 3pt}
+\setlength{\dbltextfloatsep}{12pt plus 2pt minus 3pt}
+
+% ------------------------------------------------------------------ couleurs et graphiques
+\definecolor{accent}{HTML}{0E6E8C}
+\definecolor{neutre}{HTML}{B9C3CC}
+\definecolor{serieA}{HTML}{257DE0}
+\definecolor{serieB}{HTML}{F47230}
+\definecolor{fondresume}{HTML}{E6E6E6}
+\pgfplotsset{
+  /pgf/number format/use comma,
+  every axis/.append style={font=\footnotesize, axis line style={draw=black!35},
+    tick style={draw=black!35}, ymajorgrids, grid style={draw=black!8}},
+}
+
+% ------------------------------------------------------------------ algorithmes en français
+\renewcommand{\algorithmicrequire}{\textbf{Entrées :}}
+\renewcommand{\algorithmicensure}{\textbf{Sortie :}}
+\algrenewcommand\algorithmicfor{\textbf{pour}}
+\algrenewcommand\algorithmicdo{\textbf{faire}}
+\algrenewcommand\algorithmicwhile{\textbf{tant que}}
+\algrenewcommand\algorithmicif{\textbf{si}}
+\algrenewcommand\algorithmicthen{\textbf{alors}}
+\algrenewcommand\algorithmicelse{\textbf{sinon}}
+\algrenewcommand\algorithmicreturn{\textbf{retourner}}
+\algrenewcommand\algorithmicend{\textbf{fin}}
+\algrenewcommand\algorithmicrepeat{\textbf{répéter}}
+\algrenewcommand\algorithmicuntil{\textbf{jusqu'à}}
+\algrenewtext{EndFor}{\textbf{fin pour}}
+\algrenewtext{EndIf}{\textbf{fin si}}
+\algrenewtext{EndWhile}{\textbf{fin tant que}}
+
+% ------------------------------------------------------------------ énoncés
+\newtheorem{proposition}{Proposition}
+\theoremstyle{remark}
+\newtheorem*{remarque}{Remarque}
+
+\newcommand{\Fast}{\Delta_{\mathrm{ecmp}}}
+\newcommand{\Exact}{\Delta_{\mathrm{opt}}}
+\newcommand{\Disc}{\Delta_{\mathrm{dec}}}
+\newcommand{\pct}[1]{#1\,\%}
+\newcommand{\ok}{\ding{51}}
+\newcommand{\barre}{\enspace|\enspace}
+\newcommand{\rubrique}[1]{\par\vspace{2pt}\noindent{\small\bfseries #1}\par\vspace{-0.3\baselineskip}}
+
+\begin{document}
+
+% ================================================================== bloc de titre
+\twocolumn[{%
+\vspace*{1.0cm}
+{\rule[-1.5pt]{3pt}{11pt}\hspace{7pt}{\small\bfseries RAPPORT DE PROJET}}\par
+\vspace{0.7cm}
+{\fontsize{19}{23.5}\selectfont\bfseries Durcissement de la résilience des réseaux IP face
+aux pannes multiples : un attaquant GNN entraîné sur des optimums certifiés et un défenseur
+robuste par double oracle\par}
+\vspace{0.45cm}
+{\normalsize
+Mariem Daoud\textsuperscript{1}\barre Rayen Hanafi\textsuperscript{1}\barre
+Emna Selmi\textsuperscript{1}\barre Jed Jemili\textsuperscript{1}\barre
+Aziz Rahmouni\textsuperscript{1}\barre Ghaith Amdouni\textsuperscript{1}\barre
+Oussama Khediri\textsuperscript{1}\barre Baha Eddine Yahyaoui\textsuperscript{1}\barre
+Kamel Karoui\textsuperscript{1}\par}
+\vspace{0.3cm}
+{\small\textsuperscript{1}Institut National des Sciences Appliquées et de Technologie (INSAT),
+Université de Carthage, Tunis, Tunisie\par}
+\vspace{0.3cm}
+{\small\textbf{Correspondance :} [nom à compléter] (\textcolor{lien}{[adresse e-mail à compléter]})\par}
+\vspace{0.15cm}
+{\small\textbf{Rendu :} 4 décembre 2026\barre\textbf{Encadrant :} Pr Kamel Karoui\par}
+\vspace{0.15cm}
+{\small\textbf{Mots-clés :} résilience des réseaux\barre pannes multiples N-$k$\barre
+réseaux de neurones de graphes\barre apprentissage par imitation\barre optimisation
+robuste\barre interdiction de réseau\par}
+\vspace{0.4cm}
+\noindent\colorbox{fondresume}{\parbox{\dimexpr\textwidth-2\fboxsep\relax}{%
+\setlength{\parskip}{0pt}\vspace{4pt}
+\hspace*{8pt}\parbox{\dimexpr\textwidth-2\fboxsep-16pt\relax}{%
+{\bfseries RÉSUMÉ}\par\vspace{2pt}
+Le critère N-1, encore dominant dans la planification des réseaux IP, ignore les pannes
+simultanées (tranchées communes, pannes en cascade) qui provoquent les incidents les plus
+graves. Évaluer la survie à $k$ pannes simultanées (critère N-$k$) se heurte toutefois à
+l'explosion combinatoire des scénarios. Nous proposons un laboratoire de résilience qui
+(i)~mesure le dommage d'un scénario en comptant le trafic coupé \emph{et} le trafic perdu
+par saturation, avec un évaluateur rapide dont nous prouvons qu'il majore le dommage sous
+routage optimal ; (ii)~recherche les pires combinaisons de pannes au moyen d'un réseau de
+neurones de graphes (GNN) à attributs de liens, entraîné par imitation d'optimums obtenus
+par énumération exhaustive, puis exploité par une recherche en faisceau ; (iii)~renforce le
+réseau sous budget grâce à une boucle attaquant--défenseur de type double oracle dont le
+défenseur est un programme linéaire en nombres entiers (MILP). Sur des réseaux synthétiques
+de cinq familles jamais vus à l'entraînement, l'attaquant atteint \pct{98,7} de l'optimum
+certifié pour $k=2$ (\pct{92,1} pour $k=3$) contre \pct{63,8} (\pct{74,5}) pour une attaque
+gloutonne, en exigeant environ dix fois moins d'évaluations que l'énumération pour $k=3$ ;
+sur des réseaux de 100 nœuds, il trouve en moyenne \pct{65} de dommage de plus que le
+glouton avec quatorze fois moins d'évaluations. À budget égal, le défenseur robuste réduit
+de \pct{78} le pire dommage N-2 certifié, contre \pct{20} pour la meilleure référence.
+Ces résultats montrent qu'apprentissage et optimisation exacte se complètent pour une
+analyse N-$k$ à la fois rapide et vérifiable.}\vspace{7pt}}}
+\vspace{0.8cm}
+}]
+\thispagestyle{premiere}
+
+% ================================================================== 1
+\section{Introduction}\label{sec:intro}
+
+Les réseaux de transport IP et les réseaux d'opérateurs acheminent un trafic dont
+l'interruption a un coût économique et social considérable. Leur dimensionnement repose
+traditionnellement sur le critère N-1 : le réseau doit continuer à écouler son trafic après
+la perte de n'importe quel élément unique~\cite{pioro2004}. Or les études de terrain
+montrent que les pannes réelles sont fréquentes, souvent corrélées et parfois
+simultanées~\cite{sterbenz2010} : liens partageant un même conduit physique (groupes SRLG),
+opérations de maintenance, défaillances d'équipements ou de
+logiciels~\cite{markopoulou2008,turner2010,gill2011}. Une panne double ou triple peut alors
+déconnecter des paires de nœuds ou, plus insidieusement, reporter le trafic sur des liens
+qui saturent à leur tour.
+
+Vérifier la survie à $k$ pannes simultanées (critère N-$k$) revient à résoudre un problème
+d'\emph{interdiction} : trouver l'ensemble de $k$ éléments dont la suppression maximise le
+trafic perdu~\cite{wood1993,bienstock2010}. Le nombre de scénarios croît en
+$\binom{|E|}{k}$ : un réseau de 50 liens compte \num{1225}~scénarios pour $k=2$,
+\num{19600} pour $k=3$ et plus de deux millions pour $k=5$, et chaque scénario exige de
+recalculer le routage et la charge de tous les liens. Les heuristiques usuelles ont des
+défauts connus : l'attaque gloutonne est \emph{myope} (deux liens inoffensifs isolément
+peuvent être dévastateurs ensemble), et les heuristiques topologiques (degré, centralité)
+ignorent le trafic et les capacités~\cite{albert2000,holme2002}. Enfin, détecter les
+vulnérabilités ne suffit pas : l'opérateur doit savoir \emph{où investir} pour les
+corriger, et disposer d'une garantie sur le résultat.
+
+Ce travail propose un laboratoire logiciel complet de durcissement N-$k$. Il présente
+quatre contributions principales :
+\begin{itemize}
+  \item \textbf{Un modèle de dommage tenant compte de la saturation.} Le dommage compte le
+  trafic déconnecté et le trafic perdu sur les liens saturés. Nous montrons que
+  l'évaluateur ECMP rapide ainsi défini encadre, avec l'évaluateur exact, le dommage sous
+  routage optimal (Proposition~\ref{prop:encadrement}) ; sur 200 scénarios, la saturation
+  modifie le dommage dans \pct{87,5} des cas, ce que l'évaluateur fondé sur la seule
+  connectivité ignorait.
+  \item \textbf{Un attaquant GNN généralisable.} Un GNN à attributs de liens (GINE) est
+  entraîné par imitation de la valeur optimale de chaque lien, calculée par énumération
+  exhaustive sur de petits réseaux, puis guide une recherche en faisceau avec échanges
+  locaux. Il généralise à des réseaux plus grands et de familles différentes.
+  \item \textbf{Un défenseur robuste certifié.} Une boucle attaquant--défenseur
+  (double oracle) dont le défenseur est un MILP choisit conjointement des ajouts de capacité
+  et de nouveaux liens ; sur les réseaux de taille modérée, le plan final est certifié par
+  une attaque exhaustive, et l'écart à l'optimum robuste est borné
+  (Proposition~\ref{prop:borne}).
+  \item \textbf{Une évaluation reproductible et une étude d'ablation} comparant notre
+  approche au glouton, à l'aléatoire, à une heuristique de centralité, à l'optimum
+  exhaustif et à quatre stratégies de renforcement, ainsi qu'un tableau de bord interactif
+  destiné aux ingénieurs réseau.
+\end{itemize}
+
+La suite de cet article est organisée comme suit : Section~\ref{sec:fond} : Concepts
+fondamentaux, Section~\ref{sec:etat} : État de l'art, Section~\ref{sec:approche} : Approche
+proposée, Section~\ref{sec:impl} : Implémentation, Section~\ref{sec:eval} : Évaluation
+expérimentale, Section~\ref{sec:conclusion} : Conclusion.
+
+% ================================================================== 2
+\section{Concepts fondamentaux}\label{sec:fond}
+
+Dans cette section, nous présentons les notions de base relatives au routage IP, au flot
+multi-commodités, à l'interdiction de réseau et à l'apprentissage sur graphes.
+
+\subsection{Modèle de réseau et de trafic}
+Un réseau est un graphe non orienté $G=(V,E)$ ; chaque lien $e\in E$ possède une capacité
+$c_e>0$ et un poids administratif $w_e$ utilisé par le protocole de routage. La matrice de
+trafic est un ensemble de demandes $\mathcal{D}=\{(s,t,d_{st})\}$ de volume total
+$D=\sum d_{st}$. Un \emph{scénario de pannes} est un ensemble $F\subseteq E$ de liens
+indisponibles, avec $|F|\le k$ ; le graphe résiduel est $G_F=(V,E\setminus F)$.
+
+\subsection{Routage IGP et ECMP}
+Dans les réseaux IP, les protocoles à état de liens (OSPF, IS-IS) routent chaque paquet
+sur un plus court chemin au sens des poids $w_e$~\cite{fortz2000}. Lorsque plusieurs
+chemins de même coût existent, le mécanisme ECMP (\emph{Equal-Cost Multi-Path}) répartit le
+trafic entre eux~\cite{rfc2992}. Après une panne, le routage converge vers les plus courts
+chemins de $G_F$ : le trafic est reporté sans tenir compte des capacités, ce qui peut
+saturer des liens. L'utilisation d'un lien est $u_e=\ell_e/c_e$, où $\ell_e$ est sa charge ;
+l'utilisation maximale $\mathrm{MLU}=\max_e u_e$ est l'indicateur classique de
+congestion.
+
+\subsection{Flot multi-commodités}
+Le routage \emph{optimal} est modélisé par un flot multi-commodités : chaque demande est une
+commodité, les flots respectent la conservation en chaque nœud et la somme des flots sur un
+lien ne dépasse pas sa capacité~\cite{pioro2004}. Maximiser le trafic acheminé est un
+programme linéaire (LP) ; sa valeur est celle qu'atteindrait une ingénierie de trafic
+idéale (MPLS-TE, segment routing). Ce LP fournit la référence exacte de notre évaluation.
+
+\subsection{Interdiction de réseau et critère N-$k$}
+Un problème d'interdiction oppose un attaquant, qui supprime au plus $k$ éléments, à un
+opérateur, qui route au mieux sur le réseau résiduel~\cite{wood1993,israeli2002}. C'est
+un problème bi-niveau \enquote{max--min} NP-difficile en général~\cite{wood1993}. Le
+critère N-$k$ en est l'instance où l'attaquant représente la nature : on cherche le pire
+scénario de $k$ pannes~\cite{bienstock2010}.
+
+\subsection{Réseaux de neurones de graphes}
+Un GNN calcule une représentation $h_v$ de chaque nœud par passage de messages entre
+voisins~\cite{hamilton2017sage}. Le GIN~\cite{xu2019gin} est aussi discriminant que le test
+de Weisfeiler--Lehman ; sa variante GINE~\cite{hu2020gine} intègre les attributs des arêtes
+$x_{uv}$ dans les messages :
+\begin{equation}\label{eq:gine}
+  h_v^{(\ell+1)} = \mathrm{MLP}^{(\ell)}\Big((1+\epsilon)\,h_v^{(\ell)}
+  + \!\!\sum_{u\in\mathcal{N}(v)}\!\! \mathrm{ReLU}\big(h_u^{(\ell)} + W x_{uv}\big)\Big).
+\end{equation}
+Les poids étant partagés entre nœuds, un même modèle s'applique à des graphes de taille
+quelconque, propriété essentielle pour généraliser à des réseaux inconnus.
+
+\subsection{Apprentissage par renforcement et par imitation}
+L'apprentissage par renforcement optimise une politique par essais et récompenses ;
+PPO~\cite{schulman2017ppo} est un algorithme de gradient de politique stable et répandu.
+L'apprentissage par imitation entraîne au contraire la politique à reproduire un
+\enquote{expert}~\cite{ross2011dagger}. Lorsque l'expert est un solveur exact, on parle
+d'apprentissage d'heuristiques à partir de solutions optimales, approche qui a fait ses
+preuves en optimisation combinatoire~\cite{gasse2019,bengio2021}.
+
+\subsection{Programmation en nombres entiers et double oracle}
+Un MILP optimise une fonction linéaire sous contraintes linéaires avec des variables
+entières ; les solveurs modernes, tels HiGHS~\cite{huangfu2018highs}, le résolvent par
+séparation et évaluation. Les problèmes robustes \enquote{min--max} sur un ensemble de
+scénarios trop grand pour être énuméré se résolvent par génération de scénarios : la
+méthode du double oracle~\cite{mcmahan2003} et la génération de colonnes et de
+contraintes~\cite{zeng2013ccg} alternent un problème maître restreint à quelques scénarios
+et un oracle qui exhibe le scénario le plus défavorable.
+
+% ================================================================== 3
+\section{État de l'art}\label{sec:etat}
+
+\subsection{Interdiction de réseau et analyse N-$k$}
+Wood~\cite{wood1993} a formalisé l'interdiction déterministe de flot et l'a résolue par
+programmation en nombres entiers ; Israeli et Wood~\cite{israeli2002} ont traité
+l'interdiction de plus courts chemins par décomposition de Benders, et Cormican
+et al.~\cite{cormican1998} la version stochastique. Dans les réseaux électriques,
+Salmeron et al.~\cite{salmeron2004} et Bienstock et Verma~\cite{bienstock2010} ont
+étudié le problème N-$k$ par des formulations bi-niveau. Ces méthodes sont exactes mais leur
+coût croît rapidement avec la taille du réseau et la valeur de $k$, et elles doivent être
+résolues à nouveau pour chaque réseau. Notre évaluateur exact et notre défenseur MILP
+s'inscrivent dans cette lignée ; l'apprentissage sert à en réduire le coût.
+
+\subsection{Ingénierie de trafic résistante aux pannes}
+Les travaux de la communauté réseau ont surtout cherché à \emph{router} de façon robuste.
+FFC~\cite{liu2014ffc} garantit l'absence de congestion pour toute combinaison d'au plus
+$k$ pannes ; TeaVaR~\cite{bogle2019teavar} optimise un compromis utilisation--disponibilité
+à partir de probabilités de panne ; PCF~\cite{jiang2020pcf} propose des schémas de routage
+dont la résilience est prouvable. Chang et al.~\cite{chang2017} valident une
+conception de réseau contre l'ensemble des demandes et des pannes admissibles par
+optimisation, ce qui est très proche de notre objectif d'analyse. Ces approches supposent
+toutefois un routage contrôlé (ingénierie de trafic centralisée) et ne cherchent pas
+explicitement le pire scénario sous routage IGP/ECMP, ni où ajouter de la capacité.
+
+\subsection{Vulnérabilité topologique et attaques ciblées}
+Albert et al.~\cite{albert2000} ont montré que les réseaux sans
+échelle~\cite{barabasi1999} sont robustes aux pannes aléatoires mais fragiles aux attaques
+ciblées sur les nœuds de fort degré ; Holme et al.~\cite{holme2002} ont comparé des
+attaques par degré et par centralité d'intermédiarité~\cite{brandes2001}. Ces critères
+structurels sont peu coûteux mais ignorent les volumes de trafic et les capacités : nos
+résultats (Section~\ref{sec:eval}) montrent qu'une attaque par centralité n'atteint
+qu'environ un quart du dommage optimal.
+
+\subsection{Apprentissage pour l'optimisation combinatoire et les réseaux}
+Khalil et al.~\cite{khalil2017} ont appris des heuristiques gloutonnes sur graphes par
+apprentissage par renforcement ; Kool et al.~\cite{kool2019} ont résolu des problèmes
+de tournées par attention ; Gasse et al.~\cite{gasse2019} ont imité la règle de
+branchement \enquote{strong branching} d'un solveur MILP avec un GNN, et Bengio
+et al.~\cite{bengio2021} dressent un panorama de ces approches. Le plus proche de
+notre attaquant est FINDER~\cite{fan2020finder}, qui identifie par apprentissage par
+renforcement profond les nœuds dont la suppression démantèle un réseau complexe ; son
+objectif est toutefois connexe (taille de la plus grande composante) et ne tient compte ni
+du trafic ni des capacités. Côté réseaux, RouteNet~\cite{rusek2020routenet} prédit délais et
+pertes avec un GNN, et Almasan et al.~\cite{almasan2022} combinent GNN et
+apprentissage par renforcement pour le routage ; ces travaux optimisent le fonctionnement
+nominal et non la résilience aux pannes.
+
+\subsection{Positionnement}
+Le Tableau~\ref{tab:positionnement} résume ces travaux selon six critères. À notre
+connaissance, aucune approche ne combine à la fois un modèle de dommage tenant compte du
+trafic et de la saturation, une recherche apprise et généralisable du pire scénario N-$k$,
+une garantie (certificat) sur le résultat et un renforcement sous budget.
+
+\begin{table*}[t]
+\caption{Positionnement par rapport aux travaux existants
+(\ok{} : oui ; $\sim$ : partiellement ; -- : non)}
+\label{tab:positionnement}
+\small
+\begin{tabularx}{\textwidth}{@{}Xcccccc@{}}
+\toprule
+Approche & \shortstack{Trafic et\\capacités} & \shortstack{$k$ pannes\\simultanées} &
+\shortstack{Appris,\\généralise} & \shortstack{Garantie /\\certificat} &
+\shortstack{Renfor-\\cement} & \shortstack{Passage\\à l'échelle} \\
+\midrule
+Analyse N-1 (simulation)~\cite{pioro2004}         & \ok & -- & -- & \ok & -- & \ok \\
+Interdiction exacte~\cite{wood1993,israeli2002,cormican1998} & \ok & \ok & -- & \ok & -- & $\sim$ \\
+N-$k$ des réseaux électriques~\cite{bienstock2010,salmeron2004} & \ok & \ok & -- & \ok & -- & $\sim$ \\
+TE robuste (FFC, TeaVaR, PCF)~\cite{liu2014ffc,bogle2019teavar,jiang2020pcf} & \ok & \ok & -- & \ok & $\sim$ & \ok \\
+Validation robuste~\cite{chang2017}               & \ok & \ok & -- & \ok & -- & $\sim$ \\
+Attaques topologiques~\cite{albert2000,holme2002} & -- & \ok & -- & -- & -- & \ok \\
+FINDER~\cite{fan2020finder}                       & -- & \ok & \ok & -- & -- & \ok \\
+RouteNet~\cite{rusek2020routenet}                 & \ok & -- & \ok & -- & -- & \ok \\
+\midrule
+\textbf{Notre approche} & \ok & \ok & \ok & $\sim^{a}$ & \ok & $\sim$ \\
+\bottomrule
+\end{tabularx}
+\par\smallskip\raggedright\footnotesize
+$^{a}$ Certificat exhaustif pour les réseaux de taille modérée ; au-delà, garantie limitée aux
+scénarios trouvés par l'attaquant (Section~\ref{sec:defense}).
+\end{table*}
+
+% ================================================================== 4
+\section{Approche proposée}\label{sec:approche}
+
+\subsection{Vue d'ensemble}
+La Figure~\ref{fig:architecture} présente l'architecture. Un \emph{évaluateur} mesure le
+dommage d'un scénario ; un \emph{attaquant} cherche les scénarios les plus dommageables ;
+un \emph{défenseur} choisit des renforcements qui résistent à tous les scénarios trouvés,
+puis soumet le réseau renforcé à l'attaquant. L'évaluateur rapide sert à la recherche,
+l'évaluateur exact au jugement final et au défenseur. Un tableau de bord expose
+l'ensemble aux ingénieurs.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  bloc/.style={draw=accent, rounded corners=3pt, thick, fill=accent!6, align=center,
+               minimum height=1.05cm, text width=3.0cm},
+  donnee/.style={draw=black!45, rounded corners=3pt, fill=black!3, align=center,
+                 minimum height=0.9cm, text width=2.6cm},
+  fleche/.style={-{Stealth[length=2.2mm]}, thick, draw=black!60},
+  node distance=0.55cm and 0.9cm]
+  \node[donnee] (topo) {Topologie $G$,\\capacités, poids};
+  \node[donnee, below=of topo] (tm) {Matrice de trafic $\mathcal{D}$};
+  \coordinate (mid) at ($(topo.east)!0.5!(tm.east)$);
+  \node[bloc, right=0.9cm of mid, yshift=1.05cm] (gnn) {\textbf{GNN GINE}\\score de chaque lien};
+  \node[bloc, below=of gnn] (search) {\textbf{Recherche}\\faisceau + échanges};
+  \node[bloc, right=1.3cm of gnn] (fast) {\textbf{Évaluateur rapide}\\ECMP + saturation};
+  \node[bloc, below=of fast] (exact) {\textbf{Évaluateur exact}\\flot optimal (LP)};
+  \node[bloc, below=1.0cm of search] (milp) {\textbf{Défenseur MILP}\\capacité + nouveaux liens};
+  \node[bloc, below=1.0cm of exact] (pool) {\textbf{Pool de scénarios}\\(double oracle)};
+  \node[donnee, right=1.1cm of exact, text width=3.2cm] (out)
+       {Plan de renforcement certifié\\+ pire scénario N-$k$};
+  \node[donnee, below=1.0cm of out, text width=3.2cm] (ui) {Tableau de bord\\(Streamlit)};
+  \draw[fleche] (topo.east) -- ++(0.45,0) |- (gnn.west);
+  \draw[fleche] (tm.east) -- ++(0.45,0) |- (search.west);
+  \draw[fleche] (gnn) -- node[right, font=\footnotesize]{classement} (search);
+  \draw[fleche] (search.east) -- node[above, font=\footnotesize]{scénarios} (exact.west |- search.east);
+  \draw[fleche] (fast) -- node[right, font=\footnotesize]{dommage} (exact);
+  \draw[fleche] (exact) -- node[right, font=\footnotesize]{pire $F$} (pool);
+  \draw[fleche] (pool) -- (milp);
+  \draw[fleche] (milp) -- node[left, font=\footnotesize]{réseau renforcé} (search);
+  \draw[fleche] (exact) -- (out);
+  \draw[fleche] (out) -- (ui);
+\end{tikzpicture}
+\caption{Architecture du laboratoire de résilience. L'attaquant (GNN et recherche) propose
+des scénarios mesurés par les évaluateurs ; le défenseur MILP renforce le réseau contre le
+pool de scénarios, puis le réseau renforcé est de nouveau attaqué jusqu'à convergence}
+\label{fig:architecture}
+\end{figure*}
+
+\subsection{Modèle de dommage}\label{sec:dommage}
+Soit $F$ un scénario. Pour chaque demande $(s,t)$ connectée dans $G_F$, notons
+$\mathcal{P}_{st}$ l'ensemble de ses plus courts chemins dans $G_F$ ; ECMP attribue à chaque
+chemin $p\in\mathcal{P}_{st}$ la part $\phi_p=d_{st}/|\mathcal{P}_{st}|$. La charge offerte
+d'un lien vaut $\ell_e(F)=\sum_{p\ni e}\phi_p$. Un lien saturé ne transmet que la fraction
+$\rho_e(F)=\min\{1,\,c_e/\ell_e(F)\}$ de ce qu'il reçoit ; nous supposons qu'un chemin est
+limité par son lien le plus saturé. En notant $\mathcal{U}(F)$ les demandes déconnectées,
+le dommage rapide est
+\begin{multline}\label{eq:fast}
+  \Fast(F)=\frac{1}{D}\Big(\sum_{(s,t)\in\mathcal{U}(F)} d_{st}\\
+  + \sum_{(s,t)\notin\mathcal{U}(F)}\ \sum_{p\in\mathcal{P}_{st}}
+  \phi_p\big(1-\min_{e\in p}\rho_e(F)\big)\Big)\in[0,1].
+\end{multline}
+Le premier terme seul définit le dommage par déconnexion $\Disc(F)$, utilisé dans la version
+précédente de notre outil. Le dommage exact $\Exact(F)$ est la fraction de trafic non
+acheminée par le flot multi-commodités maximal sur $G_F$ :
+\begin{equation}\label{eq:exact}
+\begin{aligned}
+  \Exact(F) &= 1-\tfrac{1}{D}\max \textstyle\sum_{(s,t)} x_{st}\\
+  \text{s.c. }\ & \textstyle\sum_{v\in\mathcal{N}(n)} \big(f^{st}_{nv}-f^{st}_{vn}\big)
+     = b^{st}_n\,x_{st}, \quad \forall (s,t),\,n,\\
+  & \textstyle\sum_{(s,t)} \big(f^{st}_{uv}+f^{st}_{vu}\big)\le c_e,
+     \quad \forall e=\{u,v\}\in E\setminus F,\\
+  & 0\le x_{st}\le d_{st},\quad f\ge 0,
+\end{aligned}
+\end{equation}
+où $b^{st}_n$ vaut $1$ si $n=s$, $-1$ si $n=t$ et $0$ sinon.
+
+\begin{proposition}[Encadrement]\label{prop:encadrement}
+Pour tout scénario $F$ : $\;\Disc(F)\le\Exact(F)\le\Fast(F)$.
+\end{proposition}
+\begin{proof}
+Une demande déconnectée dans $G_F$ ne peut être acheminée par aucun routage, d'où
+$\Disc\le\Exact$. Pour la seconde inégalité, considérons le flot qui envoie sur chaque chemin
+$p$ la quantité $\phi_p\min_{e\in p}\rho_e$. Sur un lien $e$, ce flot vaut au plus
+$\sum_{p\ni e}\phi_p\,\rho_e=\rho_e\,\ell_e\le c_e$ : il est réalisable pour~\eqref{eq:exact}.
+Le trafic qu'il achemine vaut $D\,(1-\Fast(F))$, qui est donc inférieur ou égal à l'optimum
+du LP, d'où $\Exact\le\Fast$.
+\end{proof}
+
+L'évaluateur rapide est donc pessimiste (il ne sous-estime jamais le dommage d'un réseau
+routé de façon optimale), propriété souhaitable pour un outil de sécurité. Le calcul
+effectue un seul algorithme de Dijkstra par \emph{source} ; lorsqu'une demande possède plus de
+128 chemins de coût égal, les charges sont obtenues exactement par comptage des plus courts
+chemins, $\sigma_{s}(u)\,\sigma_{t}(v)/\sigma_{s}(t)$, et la demande entière est limitée par
+son lien le plus saturé, ce qui préserve la proposition.
+
+\subsection{Problème de l'attaquant}
+Le problème N-$k$ s'écrit $\max_{F\subseteq E,\,|F|\le k}\Fast(F)$. Nous cherchons une
+heuristique qui (i)~approche l'optimum, (ii)~évalue peu de scénarios et (iii)~s'applique
+sans réentraînement à des réseaux inconnus.
+
+\paragraph{Représentation} L'état courant (réseau, trafic, liens déjà coupés $F$) est
+encodé en graphe : les attributs des nœuds et des liens figurent au
+Tableau~\ref{tab:features}. Les attributs de charge sont recalculés après chaque panne ;
+toutes les grandeurs sont normalisées (par le maximum ou par $D$), ce qui rend le modèle
+indépendant de la taille du réseau et du volume de trafic.
+
+\begin{table}[t]
+\caption{Attributs de l'état fournis au GNN (tous normalisés)}
+\label{tab:features}
+\small
+\begin{tabularx}{\columnwidth}{@{}lX@{}}
+\toprule
+Élément & Attributs \\
+\midrule
+Nœud $v$ (4) & degré résiduel ; trafic émis et reçu (fractions de $D$) ; nœud en panne \\
+\addlinespace
+Lien $e$ (8) & capacité ; poids IGP ; lien en panne ; pont du graphe résiduel ;
+centralité d'intermédiarité~\cite{brandes2001} ; utilisation $u_e$ sous ECMP (tronquée à
+\pct{300}) ; part du trafic total portée ; indicateur de saturation $u_e>1$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Architecture} Les nœuds sont encodés par une couche linéaire puis par trois
+couches GINE~\eqref{eq:gine} de dimension 64, avec connexions résiduelles et normalisation
+de couche. Le score d'un lien $e=\{u,v\}$ est
+\begin{equation}\label{eq:score}
+  s_e = \mathrm{MLP}\big([\,h_u+h_v,\ |h_u-h_v|,\ x_e,\ \bar h\,]\big),
+\end{equation}
+où $\bar h$ est la moyenne des représentations ; la tête est symétrique en $(u,v)$, comme
+le lien lui-même. Les liens déjà coupés sont masqués. Le modèle compte \num{48709}
+paramètres.
+
+\subsection{Apprentissage par imitation de l'optimum}\label{sec:imitation}
+Sur de petits réseaux, nous énumérons tous les ensembles de $k$ liens et mémorisons leur
+dommage. Pour un état $F$ et un lien candidat $a$, la valeur optimale de l'action est
+\begin{equation}\label{eq:q}
+  Q^\star(F,a) = \max_{S\supseteq F\cup\{a\},\ |S|=k} \Fast(S),
+\end{equation}
+c'est-à-dire le meilleur dommage atteignable en coupant $a$ puis en complétant au mieux.
+La cible est une distribution concentrée sur les meilleures actions,
+\begin{equation}\label{eq:cible}
+  \pi^\star(a\mid F)\propto\exp\Big(\frac{Q^\star(F,a)-\max_b Q^\star(F,b)}{\tau}\Big),
+\end{equation}
+avec $\tau=0{,}02$, et la perte est l'entropie croisée
+$\mathcal{L}=-\sum_a \pi^\star(a\mid F)\log\operatorname{softmax}(s)_a$. Contrairement à
+l'imitation d'un glouton, $Q^\star$ intègre l'anticipation : un lien sans effet immédiat mais
+appartenant à la paire optimale reçoit une valeur élevée. L'Algorithme~\ref{alg:imitation}
+résume la procédure.
+
+\begin{algorithm}[t]
+\caption{Construction des exemples d'imitation}\label{alg:imitation}
+\small
+\begin{algorithmic}[1]
+\Require réseau $G$, trafic $\mathcal{D}$, $k$, température $\tau$
+\Ensure exemples $(\text{état},\pi^\star)$
+\State $T \gets \{S\mapsto \Fast(S) : |S|=k\}$ \Comment{exhaustif}
+\State $S^\star \gets \arg\max_S T(S)$, ordre des liens mélangé
+\State $\mathcal{F}\gets\{\emptyset\}\cup$ préfixes de $S^\star$
+\Statex \hspace{\algorithmicindent} $\cup$ préfixes de 2 scénarios du top 10
+\For{chaque état $F\in\mathcal{F}$}
+  \State $Q(a)\gets\max\{T(S) : S\supseteq F\cup\{a\}\}$, $\forall a\notin F$
+  \State $\pi^\star(a)\propto \exp\big((Q(a)-\max Q)/\tau\big)$
+  \State ajouter (encodage de $(G,\mathcal{D},F)$, $\pi^\star$)
+\EndFor
+\State \Return exemples
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Recherche guidée par le GNN}\label{sec:recherche}
+Le GNN ne remplace pas l'évaluateur : il le \emph{guide}. L'Algorithme~\ref{alg:recherche}
+maintient un faisceau de $B$ ensembles partiels ; chacun n'est étendu que vers les $M$ liens
+les mieux classés par le GNN, et les $B$ meilleurs candidats, mesurés par l'évaluateur, sont
+conservés. Une recherche locale par échange remplace ensuite un lien du meilleur scénario par
+un lien proposé par le GNN tant que le dommage augmente. Les évaluations sont mises en cache,
+et leur nombre est borné par $1+kBM+RkM$ pour $R$ tours d'échanges, indépendamment de
+$|E|$, alors que le glouton en effectue environ $k|E|$ et l'énumération $\binom{|E|}{k}$.
+Nous utilisons $B=4$, $M=8$ et $R=2$.
+
+\begin{algorithm}[t]
+\caption{Attaque GNN : faisceau et échanges locaux}\label{alg:recherche}
+\small
+\begin{algorithmic}[1]
+\Require politique $\pi_\theta$, $G$, $\mathcal{D}$, $k$, faisceau $B$, liste $M$, tours $R$
+\Ensure scénario $F$ et son dommage
+\State $\mathcal{B}\gets\{\emptyset\}$
+\For{$i=1$ \textbf{à} $k$}
+  \State $\mathcal{C}\gets\emptyset$
+  \For{chaque $F\in\mathcal{B}$}
+    \State $L\gets$ les $M$ liens de plus haut score $s_e$
+    \State $\mathcal{C}\gets\mathcal{C}\cup\{F\cup\{a\} : a\in L\}$
+  \EndFor
+  \State $\mathcal{B}\gets$ les $B$ meilleurs de $\mathcal{C}$ selon $\Fast$
+\EndFor
+\State $F\gets\arg\max_{F'\in\mathcal{B}}\Fast(F')$
+\For{$r=1$ \textbf{à} $R$} \Comment{1-échange}
+  \State chercher $e\in F$, $a$ parmi les $M$ meilleurs de
+  \Statex \hspace{\algorithmicindent}\hspace{\algorithmicindent} l'état $F\setminus\{e\}$, tels que
+         $\Fast(F\setminus\{e\}\cup\{a\})>\Fast(F)$
+  \If{aucun} \textbf{arrêter} \EndIf
+  \State $F\gets F\setminus\{e\}\cup\{a\}$
+\EndFor
+\State \Return $F$, $\Fast(F)$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Défenseur robuste par double oracle}\label{sec:defense}
+\paragraph{Renforcements} Le défenseur dispose d'un budget $B_d$. Il peut ajouter
+$m_e\in\{0,\dots,M_c\}$ modules de capacité $\delta$ à un lien existant (coût $\kappa_c$
+par module) ou créer un lien $l$ de capacité $\gamma$ parmi un ensemble de candidats
+$\mathcal{L}$ (variable $y_l\in\{0,1\}$, coût $\kappa_n$). Les candidats sont les paires non
+reliées situées à deux ou trois sauts, plafonnées à 30 en privilégiant les plus éloignées
+(liens physiquement plausibles et apportant le plus de diversité de chemins). On note
+$C(m,y)=\kappa_c\sum_e m_e+\kappa_n\sum_l y_l$ le coût d'un plan.
+
+\paragraph{Problème maître} Pour un pool de scénarios $\Sigma$, le MILP minimise la pire
+perte de trafic sous routage optimal. Les flots sont agrégés par source $s\in S$, ce qui
+réduit la taille du modèle sans perte d'exactitude :
+\begin{align}
+\min\ & z + \frac{\alpha}{|\Sigma|}\sum_{\sigma\in\Sigma}L_\sigma + \beta\, C(m,y)
+        \label{eq:milp}\\
+\text{s.c. }\ & C(m,y)\le B_d, \notag\\
+& \textstyle\sum_{v}\big(f^{\sigma s}_{nv}-f^{\sigma s}_{vn}\big) = b^{\sigma s}_n,
+   \quad \forall\sigma,s,n, \notag\\
+& \textstyle\sum_{s}\big(f^{\sigma s}_{uv}+f^{\sigma s}_{vu}\big)\le c_e+\delta m_e,
+   \quad \forall\sigma,\ e\in E\setminus\sigma, \notag\\
+& \textstyle\sum_{s}\big(f^{\sigma s}_{uv}+f^{\sigma s}_{vu}\big)\le \gamma\, y_l,
+   \quad \forall\sigma,\ l\in\mathcal{L}\setminus\sigma, \notag\\
+& z\ge L_\sigma = 1-\tfrac{1}{D}\textstyle\sum_{(s,t)}x^\sigma_{st},
+   \quad \forall\sigma\in\Sigma, \notag\\
+& 0\le x^\sigma_{st}\le d_{st},\ f\ge 0,\ m_e\in\{0..M_c\},\ y_l\in\{0,1\}, \notag
+\end{align}
+où $b^{\sigma s}_s=\sum_t x^\sigma_{st}$ et $b^{\sigma s}_n=-x^\sigma_{sn}$ pour $n\neq s$.
+Les poids $\alpha=10^{-2}$ et $\beta=10^{-4}$ ne servent qu'à départager les plans de même
+pire perte, en faveur des plus robustes en moyenne puis des moins coûteux.
+
+\paragraph{Boucle double oracle} L'Algorithme~\ref{alg:oracle} alterne le problème maître et
+un oracle d'attaque sur le réseau renforcé, évalué en routage optimal. Lorsque
+$\binom{|E'|}{k}$ est modéré (au plus 600 scénarios dans nos essais), l'oracle est
+\emph{exhaustif} ; sinon il combine l'attaque GNN et le glouton, puis remesure leurs
+scénarios exactement. Pour accélérer la convergence, chaque itération ajoute au pool
+jusqu'à trois scénarios qui dépassent la valeur prévue par le MILP.
+
+\begin{algorithm}[t]
+\caption{Durcissement robuste par double oracle}\label{alg:oracle}
+\small
+\begin{algorithmic}[1]
+\Require $G$, $\mathcal{D}$, $k$, budget $B_d$, tolérance $\varepsilon$
+\Ensure plan $P$, pire perte certifiée
+\State $\Sigma\gets\{\textsc{Oracle}(G)\}$ \Comment{réseau initial}
+\Repeat
+  \State $(P,z)\gets$ MILP~\eqref{eq:milp} sur $\Sigma$ \Comment{borne inf.}
+  \State $G'\gets G$ renforcé par $P$
+  \State $(F, v)\gets\textsc{Oracle}(G')$ \Comment{borne sup.}
+  \If{$v\le z+\varepsilon$} \textbf{arrêter} \EndIf
+  \State $\Sigma\gets\Sigma\cup\{F\}\cup\{\le 2$ scénarios de perte $>z\}$
+\Until{nombre maximal d'itérations atteint}
+\State \Return $P$, $v$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{proposition}[Borne et certificat]\label{prop:borne}
+Notons $\mathrm{OPT}$ la plus petite pire perte N-$k$ (sous routage optimal) atteignable par
+un plan respectant le budget et utilisant les candidats $\mathcal{L}$. À chaque itération,
+la valeur optimale $z$ du MILP sur le pool $\Sigma$ vérifie $z\le\mathrm{OPT}$. Si l'oracle
+est exhaustif, la valeur $v$ qu'il renvoie est la pire perte exacte du plan courant ; si
+$v\le z+\varepsilon$ à l'arrêt, le plan est donc $\varepsilon$-optimal parmi les plans
+admissibles.
+\end{proposition}
+\begin{proof}
+Le MILP restreint au pool $\Sigma$ est une relaxation du problème robuste sur tous les
+scénarios : tout plan admissible voit, sur $\Sigma$, une pire perte inférieure ou égale à sa
+pire perte sur l'ensemble des scénarios ; le minimum sur $\Sigma$ minore donc $\mathrm{OPT}$.
+L'oracle exhaustif calcule la pire perte exacte $v$ du plan courant, et
+$v\le z+\varepsilon\le\mathrm{OPT}+\varepsilon$.
+\end{proof}
+
+\begin{remarque}
+En pratique le MILP est résolu avec un écart d'optimalité relatif de \pct{1} et une limite de
+temps ; la garantie s'entend à cette tolérance près. Elle est relative aux candidats
+$\mathcal{L}$ : un plan utilisant un lien hors de $\mathcal{L}$ peut faire mieux, ce que nous
+observons sur un réseau (Section~\ref{sec:res-defense}).
+\end{remarque}
+
+% ================================================================== 5
+\section{Implémentation}\label{sec:impl}
+
+\subsection{Environnement et pile logicielle}
+Le laboratoire est écrit en Python~3.12 (environ \num{3900} lignes). Les graphes et les
+plus courts chemins reposent sur NetworkX ; le GNN sur PyTorch~2.9 et PyTorch
+Geometric~2.8~\cite{fey2019pyg} ; les LP et MILP sur PuLP~4.3~\cite{mitchell2011pulp} et le
+solveur HiGHS~\cite{huangfu2018highs}. Le tableau de bord utilise Streamlit~1.68, Altair
+pour les graphiques et vis.js (via pyvis) pour la visualisation interactive des topologies.
+Toutes les expériences ont été exécutées sur un ordinateur portable (processeur Intel Core
+i5-12450H, 12 fils d'exécution, 16~Go de mémoire), sans GPU.
+
+\subsection{Organisation du code}
+Le code est découpé en modules à interfaces figées : \texttt{contracts} (types immuables
+\texttt{Topology}, \texttt{TrafficMatrix}, \texttt{Scenario}, \texttt{DamageResult}),
+\texttt{evaluation} (évaluateurs rapide, exact et enveloppe de comptage avec cache),
+\texttt{attack} (références aléatoire et gloutonne), \texttt{rl} (attributs, politique,
+imitation, recherche, PPO), \texttt{defense} (glouton et double oracle) et
+\texttt{dashboard}. Chaque évaluateur expose la même méthode \texttt{evaluate}, ce qui
+permet de substituer l'évaluateur exact au rapide dans toute méthode. Une suite de 45 tests
+unitaires vérifie notamment la Proposition~\ref{prop:encadrement}, l'optimalité de la recherche
+lorsque la liste courte couvre tous les liens, et la certification du défenseur.
+
+\subsection{Données d'entraînement et de test}
+Faute de matrices de trafic réelles associées à nos topologies, nous générons des réseaux
+de cinq familles : aléatoire (arbre couvrant et cordes), géométrique de
+Waxman~\cite{waxman1988}, anneau avec cordes, sans échelle de
+Barabási--Albert~\cite{barabasi1999} et grille. Les capacités sont hétérogènes
+($\{10,25,40\}$), les poids IGP varient de 1 à 3, et le trafic, de type gravitaire, est mis à
+l'échelle pour que la MLU du réseau intact soit comprise entre \pct{40} et \pct{85}, valeurs
+typiques d'un réseau dimensionné ; la saturation après pannes devient alors un véritable
+enjeu. L'entraînement utilise 400 réseaux de 8 à 14 nœuds (7 à 24 liens) ; la validation
+porte sur 30 réseaux plus grands (16 à 24 nœuds) ; les jeux de test, décrits en
+Section~\ref{sec:eval}, sont générés avec des graines distinctes.
+
+\subsection{Choix de conception}
+\begin{itemize}
+  \item \textbf{Imitation plutôt que renforcement seul.} L'étiquetage exhaustif de
+  \num{4006} états prend 85~s sur 11 processus, et fournit une valeur pour \emph{chaque}
+  lien, signal bien plus riche qu'une récompense par épisode. L'entraînement (3 graines, 40
+  époques, sélection sur la validation) dure environ 85~minutes sur CPU. L'entraînement PPO
+  reste disponible pour l'affinage.
+  \item \textbf{Évaluateur pessimiste pour la recherche, exact pour le jugement.} La
+  recherche utilise $\Fast$ (de l'ordre de la milliseconde par scénario), les résultats de
+  défense sont jugés par $\Exact$ (environ 10~ms par LP sur nos réseaux).
+  \item \textbf{Compatibilité des solveurs.} PuLP~4 ne fournit plus le solveur CBC ; le code
+  sélectionne automatiquement HiGHS ou CBC selon la version installée.
+  \item \textbf{Tableau de bord orienté démonstration.} L'interface fonctionne hors ligne
+  (bibliothèques embarquées), affiche la charge de chaque lien après pannes, rejoue une
+  attaque panne par panne, trace le profil N-1 à N-4 et présente, pour la défense, la
+  convergence de la boucle double oracle et le statut \enquote{certifié} du plan.
+\end{itemize}
+
+% ================================================================== 6
+\section{Évaluation expérimentale}\label{sec:eval}
+
+\subsection{Protocole}
+\paragraph{Questions} Nous évaluons (Q1)~la qualité de l'attaquant par rapport à l'optimum,
+(Q2)~son passage à l'échelle, (Q3)~l'apport de chaque composant, et (Q4)~l'efficacité du
+défenseur à budget égal.
+
+\paragraph{Jeux de test} Tous les réseaux de test sont absents de l'entraînement.
+\emph{Petits réseaux} : 40 réseaux de 10 à 14 nœuds (16,9 liens en moyenne), avec
+$k\in\{2,3\}$ ; l'optimum y est calculé par énumération exhaustive. \emph{Grands réseaux} :
+15 réseaux de 30, 60 et 100 nœuds (5 par taille, une famille par réseau, 54 à 357 liens en
+moyenne selon la taille). \emph{Défense} : 12 réseaux de 10 à 12 nœuds, critère N-2.
+
+\paragraph{Méthodes de référence} \emph{Exhaustif} : optimum certifié.
+\emph{Glouton} : ajoute à chaque étape le lien qui augmente le plus le dommage.
+\emph{Aléatoire} : meilleur de scénarios tirés au hasard, avec \emph{autant d'évaluations
+que notre méthode}. \emph{Centralité} : les $k$ liens de plus forte centralité
+d'intermédiarité~\cite{holme2002}, critère purement topologique.
+
+\paragraph{Métriques} Dommage moyen $\Fast$ ; pourcentage de l'optimum (moyenne des
+rapports) ; taux d'instances où l'optimum est atteint ; nombre d'évaluations du dommage
+(coût dominant lorsque l'évaluateur est un simulateur ou un LP) ; temps de calcul. Pour la
+défense, le juge commun est la pire perte N-2 \emph{certifiée} sous routage optimal,
+obtenue par énumération exhaustive sur le réseau renforcé.
+
+\subsection{Q1 : qualité de l'attaquant}
+Le Tableau~\ref{tab:petits} et la Figure~\ref{fig:optimum} rapportent les résultats sur les
+petits réseaux. Pour $k=2$, notre attaquant atteint \pct{98,7} de l'optimum et le trouve
+exactement dans \pct{92} des instances, en évaluant 39 scénarios contre 141 pour
+l'énumération. Pour $k=3$, il atteint \pct{92,1} de l'optimum avec 74 évaluations, soit
+environ dix fois moins que les 775 de l'énumération. Il n'est jamais inférieur au glouton
+pour $k=2$, et ne l'est que sur une instance sur 40 pour $k=3$.
+
+\begin{table*}[t]
+\caption{Attaque sur 40 petits réseaux inconnus (optimum connu par énumération)}
+\label{tab:petits}
+\small
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrr@{}}
+\toprule
+$k$ & Méthode & Dommage moyen & \% de l'optimum & Optimum atteint & Évaluations & Temps (s) \\
+\midrule
+\multirow{5}{*}{2}
+ & Exhaustif   & 0,474 & 100,0 & \pct{100} & 141 & 0,08 \\
+ & \textbf{GNN v3 (nous)} & \textbf{0,469} & \textbf{98,7} & \textbf{\pct{92}} & 39 & 0,06 \\
+ & Glouton     & 0,357 &  63,8 & \pct{38} &  34 & 0,02 \\
+ & Aléatoire   & 0,364 &  73,9 & \pct{32} &  30 & 0,02 \\
+ & Centralité  & 0,144 &  19,6 & \pct{0}  &   1 & 0,00 \\
+\midrule
+\multirow{5}{*}{3}
+ & Exhaustif   & 0,648 & 100,0 & \pct{100} & 775 & 0,44 \\
+ & \textbf{GNN v3 (nous)} & \textbf{0,600} & \textbf{92,1} & \textbf{\pct{65}} & 74 & 0,10 \\
+ & Glouton     & 0,504 &  74,5 & \pct{32} &  49 & 0,03 \\
+ & Aléatoire   & 0,499 &  74,6 & \pct{20} &  69 & 0,03 \\
+ & Centralité  & 0,197 &  24,2 & \pct{0}  &   1 & 0,00 \\
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, bar width=8pt, width=\columnwidth, height=5.2cm,
+  ymin=0, ymax=118, ylabel={\% de l'optimum},
+  xtick=data, xticklabels={GNN v3, Glouton, Aléatoire, Centralité},
+  enlarge x limits=0.18, legend style={at={(0.98,0.97)}, anchor=north east, draw=none,
+  fill=none, font=\scriptsize}, legend columns=2,
+  nodes near coords, nodes near coords style={font=\tiny,
+  /pgf/number format/fixed, /pgf/number format/precision=1}]
+\addplot[fill=serieA, draw=none] coordinates {(1,98.7) (2,63.8) (3,73.9) (4,19.6)};
+\addplot[fill=serieB, draw=none] coordinates {(1,92.1) (2,74.5) (3,74.6) (4,24.2)};
+\legend{$k=2$, $k=3$}
+\end{axis}
+\end{tikzpicture}
+\caption{Pourcentage moyen de l'optimum certifié atteint sur 40 petits réseaux inconnus}
+\label{fig:optimum}
+\end{figure}
+
+Deux observations éclairent ces chiffres. D'abord, le glouton fait \emph{moins bien que
+l'aléatoire} à nombre d'évaluations comparable pour $k=2$ (\pct{63,8} contre \pct{73,9}) :
+c'est la manifestation de sa myopie, car son premier choix est le lien le plus nocif
+isolément, rarement membre de la paire optimale. Ensuite, l'attaque par centralité,
+représentative des approches purement topologiques~\cite{albert2000,holme2002}, n'atteint
+qu'un quart de l'optimum : les liens structurellement centraux ne sont pas ceux dont la
+perte sature le réseau, ce qui justifie un modèle tenant compte du trafic.
+
+\subsection{Q2 : passage à l'échelle}
+Sur les grands réseaux, l'énumération est hors de portée ; la référence est le glouton. Le
+Tableau~\ref{tab:echelle} donne, par taille, le rapport des dommages cumulés, le bilan
+victoires/égalités/défaites et le coût. Le nombre d'évaluations de notre méthode reste
+quasi constant (environ 42 pour $k=2$, 78 pour $k=3$) alors que celui du glouton croît
+linéairement avec $|E|$ (Figure~\ref{fig:echelle}). À 100 nœuds, le glouton effectue
+\num{1070} évaluations pour $k=3$ et 45~s de calcul, contre 78 évaluations et 2,4~s pour
+notre méthode, soit 18 fois moins de temps, pour un dommage cumulé supérieur de \pct{65}.
+Sur l'ensemble des grands réseaux, le dommage cumulé trouvé dépasse celui du glouton de
+\pct{68} pour $k=2$ et de \pct{33} pour $k=3$.
+
+\begin{table*}[t]
+\caption{Passage à l'échelle (5 réseaux inconnus par taille). Rapport = dommage cumulé du
+GNN v3 / dommage cumulé du glouton ; V/E/D = victoires, égalités, défaites face au glouton}
+\label{tab:echelle}
+\small
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}rrcrcrrrr@{}}
+\toprule
+Nœuds & Liens (moy.) & $k$ & Rapport & V/E/D & \multicolumn{2}{c}{Évaluations} &
+\multicolumn{2}{c}{Temps (s)} \\
+\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+ & & & & & GNN v3 & Glouton & GNN v3 & Glouton \\
+\midrule
+ 30 &  54 & 2 & 1,61 & 3/1/1 & 42 & 107 & 0,34 & 0,48 \\
+ 30 &  54 & 3 & 1,43 & 4/1/0 & 80 & 159 & 0,60 & 0,69 \\
+ 60 & 146 & 2 & 1,51 & 2/3/0 & 43 & 292 & 0,91 & 5,86 \\
+ 60 & 146 & 3 & 0,98 & 1/2/2 & 78 & 437 & 1,12 & 5,58 \\
+100 & 357 & 2 & 2,36 & 2/2/1 & 41 & 715 & 1,30 & 25,78 \\
+100 & 357 & 3 & 1,65 & 2/1/2 & 78 & 1070 & 2,43 & 44,81 \\
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=2.0cm},
+  width=0.42\textwidth, height=4.8cm, xlabel={nombre de nœuds}, xtick={30,60,100},
+  legend style={draw=none, fill=none, font=\scriptsize}]
+\nextgroupplot[ylabel={évaluations ($k=3$)}, ymode=log, ymin=30, ymax=3000,
+  legend pos=north west]
+\addplot[serieA, thick, mark=*] coordinates {(30,80) (60,78) (100,78)};
+\addplot[serieB, thick, mark=square*] coordinates {(30,159) (60,437) (100,1070)};
+\legend{GNN v3 (nous), Glouton}
+\nextgroupplot[ylabel={temps de calcul (s, $k=3$)}, ymin=0, ymax=50, legend pos=north west]
+\addplot[serieA, thick, mark=*] coordinates {(30,0.60) (60,1.12) (100,2.43)};
+\addplot[serieB, thick, mark=square*] coordinates {(30,0.69) (60,5.58) (100,44.81)};
+\legend{GNN v3 (nous), Glouton}
+\end{groupplot}
+\end{tikzpicture}
+\caption{Coût de l'attaque en fonction de la taille du réseau ($k=3$) : nombre
+d'évaluations du dommage (échelle logarithmique) et temps de calcul}
+\label{fig:echelle}
+\end{figure*}
+
+Ces gains ne sont pas uniformes. À 60 nœuds pour $k=3$, le glouton fait légèrement mieux en
+cumul (rapport 0,98, deux défaites sur cinq), et sur l'ensemble des grands réseaux notre
+méthode est battue dans \pct{13} des cas pour $k=2$ et \pct{27} pour $k=3$. Le modèle,
+entraîné sur des réseaux d'au plus 24 liens, n'a jamais vu de grandes grilles ni de graphes de
+Waxman denses ; l'écart observé suggère d'enrichir l'entraînement de réseaux intermédiaires.
+Enfin, la recherche ne parcourt que les $M=8$ liens proposés par état : elle ne garantit pas
+l'optimum, et l'Hybride du tableau de bord, qui conserve le pire des scénarios trouvés par
+le GNN, le glouton et l'aléatoire, reste recommandé lorsque le temps le permet.
+
+\subsection{Q3 : étude d'ablation}
+Le Tableau~\ref{tab:ablation} décompose l'apport de chaque composant sur les 40 petits
+réseaux, depuis la version précédente de l'outil (glouton guidé par le dommage de
+déconnexion, recherche guidée à faisceau unique) jusqu'au système final.
+
+\begin{table*}[t]
+\caption{Ablation de l'attaquant (40 petits réseaux inconnus, \% de l'optimum et taux
+d'optimum atteint)}
+\label{tab:ablation}
+\small
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrr@{}}
+\toprule
+ & & \multicolumn{2}{c}{$k=2$} & \multicolumn{2}{c}{$k=3$} & Évaluations \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+ & Variante & \% opt. & atteint & \% opt. & atteint & ($k=3$) \\
+\midrule
+A0 & Glouton guidé par $\Disc$ (version précédente) & 63,8 & \pct{38} & 73,2 & \pct{32} & $\approx k|E|$ \\
+A1 & GNN non entraîné + recherche complète & 70,7 & \pct{38} & 70,1 & \pct{28} & 77 \\
+A2 & GNN entraîné par PPO + recherche complète & 97,1 & \pct{90} & 87,9 & \pct{52} & 74 \\
+A3 & GNN par imitation + recherche guidée ($B=1$, sans échange) & 73,5 & \pct{48} & 81,9 & \pct{38} & 25 \\
+A4 & GNN par imitation + faisceau ($B=4$) & 98,1 & \pct{90} & 92,1 & \pct{65} & 66 \\
+A5 & \textbf{GNN par imitation + faisceau + échanges (final)} & \textbf{98,7} & \textbf{\pct{92}} & \textbf{92,1} & \textbf{\pct{65}} & 74 \\
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+Trois enseignements s'en dégagent. (i)~\emph{L'apprentissage est indispensable} : avec un
+GNN non entraîné, la même recherche plafonne à \pct{70} de l'optimum (A1 contre A5).
+(ii)~\emph{La recherche en faisceau est le composant le plus décisif} : à modèle égal, passer
+d'un faisceau unique à un faisceau de quatre fait gagner 24,6 points pour $k=2$ (A3 contre
+A4) ; un faisceau unique reproduit en effet la myopie du glouton, même avec un bon
+classement. (iii)~\emph{L'imitation de l'optimum améliore nettement le renforcement seul pour
+$k=3$} (+4,2 points et +13 points d'optimum atteint, A2 contre A5), le gain étant faible pour
+$k=2$ (+1,6 point), où un PPO entraîné 19~s avec les nouveaux attributs est déjà performant.
+Les échanges locaux n'apportent qu'un gain marginal (+0,6 point pour $k=2$). Par ailleurs,
+sur 200 scénarios de deux pannes tirés au hasard, la saturation modifie le dommage dans 175
+cas (\pct{87,5}), aucune violation de la Proposition~\ref{prop:encadrement} n'est observée, et
+l'écart moyen entre $\Fast$ et $\Exact$ est de 0,076 : l'ancien évaluateur fondé sur la seule
+déconnexion était aveugle à la grande majorité des dégradations.
+
+\subsection{Q4 : efficacité du défenseur}\label{sec:res-defense}
+Chaque défenseur dispose du même budget de trois renforcements (un module de $+5$ de
+capacité ou un nouveau lien de capacité 5, de coût unitaire). Nous comparons : aucune
+défense ; trois renforcements aléatoires (moyenne de trois tirages) ; la règle d'opérateur
+consistant à renforcer les trois liens les plus chargés ; le défenseur glouton de la version
+précédente (dommage rapide, attaque GNN guidée) ; le même glouton jugeant chaque candidat en
+routage optimal ; et notre défenseur robuste. Le Tableau~\ref{tab:defense} et la
+Figure~\ref{fig:defense} présentent la pire perte N-2 certifiée après renforcement.
+
+\begin{table}[t]
+\caption{Défense à budget égal (12 réseaux inconnus, N-2). Pire perte certifiée par
+énumération exhaustive en routage optimal (plus bas = mieux). PA : perte moyenne sous
+pannes aléatoires ; Meill. : meilleur ou égal au meilleur}
+\label{tab:defense}
+\small
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Défenseur & Pire & Réd. & PA & Meill. \\
+\midrule
+Aucun                      & 0,557 & --       & 0,096 & 0/12 \\
+Aléatoire                  & 0,469 & \pct{16} & 0,064 & 0/12 \\
+Liens chargés              & 0,557 & \pct{0}  & 0,094 & 0/12 \\
+Glouton (préc.)            & 0,473 & \pct{15} & 0,026 & 0/12 \\
+Glouton exact              & 0,446 & \pct{20} & 0,019 & 1/12 \\
+\textbf{MILP (nous)}       & \textbf{0,122} & \textbf{\pct{78}} & \textbf{0,014} & \textbf{11/12} \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, bar width=8pt, width=\textwidth, height=5.4cm, ymin=0, ymax=0.9,
+  ylabel={pire perte N-2 certifiée}, xtick=data, x tick label style={rotate=30, anchor=east,
+  font=\scriptsize},
+  xticklabels={barabasi12-126, barabasi12-131, grid10-127, grid10-132, random10-123,
+  random10-133, random12-128, ring10-125, ring12-130, waxman10-129, waxman12-124,
+  waxman12-134},
+  enlarge x limits=0.05, legend style={at={(0.5,1.02)}, anchor=south, draw=none, fill=none,
+  font=\scriptsize}, legend columns=3,
+  yticklabel style={/pgf/number format/fixed, /pgf/number format/precision=1}]
+\addplot[fill=neutre, draw=none] coordinates {(1,0.277) (2,0.531) (3,0.235) (4,0.416)
+  (5,0.809) (6,0.615) (7,0.417) (8,0.669) (9,0.640) (10,0.605) (11,0.768) (12,0.698)};
+\addplot[fill=serieB, draw=none] coordinates {(1,0.277) (2,0.531) (3,0.229) (4,0.416)
+  (5,0.809) (6,0.369) (7,0.269) (8,0.669) (9,0.640) (10,0.316) (11,0.531) (12,0.294)};
+\addplot[fill=accent, draw=none] coordinates {(1,0.083) (2,0.000) (3,0.000) (4,0.105)
+  (5,0.000) (6,0.219) (7,0.058) (8,0.120) (9,0.042) (10,0.184) (11,0.295) (12,0.362)};
+\legend{Aucune défense, Glouton en routage optimal, Robuste MILP (nous)}
+\end{axis}
+\end{tikzpicture}
+\caption{Pire perte N-2 certifiée par réseau, avant renforcement, après le meilleur
+défenseur de référence et après notre défenseur robuste (budget de trois renforcements)}
+\label{fig:defense}
+\end{figure*}
+
+Le défenseur robuste réduit la pire perte moyenne de 0,557 à 0,122 ($-$\pct{78}), contre
+$-$\pct{20} pour la meilleure référence, et ramène la pire perte à zéro sur trois réseaux. La
+règle des liens les plus chargés n'apporte rien : sous N-2, les pires scénarios
+\emph{déconnectent} des nœuds, ce qu'aucun ajout de capacité ne corrige. Les deux défenseurs
+gloutons échouent pour une raison structurelle : sous N-2, un nœud de degré deux n'est
+protégé que si \emph{deux} liens sont ajoutés, et aucun ajout isolé ne réduit le pire
+dommage ; le glouton s'arrête alors sans dépenser son budget. Le MILP, qui choisit tous les
+renforcements conjointement contre l'ensemble du pool, évite ce piège.
+
+Notre défenseur est battu sur un réseau (waxman12-134 : 0,362 contre 0,294). L'analyse montre
+que les trois liens choisis par le glouton, $(2,7)$, $(4,7)$ et $(1,5)$, n'appartiennent pas
+aux 30 candidats retenus par notre filtrage pour ce réseau de diamètre 5 : la limite tient
+au filtrage des candidats et non à l'optimisation, conformément à la remarque suivant la
+Proposition~\ref{prop:borne}. Le coût moyen du défenseur robuste est de 16~s par réseau,
+contre 13~s pour le glouton en routage optimal.
+
+\paragraph{Convergence} La Figure~\ref{fig:convergence} illustre la boucle double oracle sur
+deux réseaux. La borne inférieure $z$ du MILP croît à mesure que le pool s'enrichit, tandis
+que l'oracle exhaustif révèle des scénarios encore non couverts ; les deux valeurs se
+rejoignent après six itérations (16 scénarios) pour waxman12-124 et quatre itérations
+(8 scénarios) pour ring12-130. Le plan obtenu est alors certifié : aucune des
+$\binom{|E'|}{2}$ combinaisons de deux pannes du réseau renforcé ne fait pire.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=2 by 1, horizontal sep=1.6cm},
+  width=0.44\textwidth, height=4.6cm, xlabel={itération}, ymin=0, ymax=0.6,
+  yticklabel style={/pgf/number format/fixed, /pgf/number format/precision=1},
+  legend style={draw=none, fill=none, font=\scriptsize}]
+\nextgroupplot[title={\small waxman12-124}, ylabel={pire perte}, xtick={1,...,6},
+  legend pos=north east]
+\addplot[serieA, thick, mark=*] coordinates {(1,0.057) (2,0.072) (3,0.199) (4,0.254)
+  (5,0.295) (6,0.295)};
+\addplot[serieB, thick, mark=square*] coordinates {(1,0.547) (2,0.307) (3,0.350) (4,0.453)
+  (5,0.490) (6,0.295)};
+\legend{borne inf. $z$ (MILP), oracle exhaustif $v$}
+\nextgroupplot[title={\small ring12-130}, xtick={1,...,4}, legend pos=north east]
+\addplot[serieA, thick, mark=*] coordinates {(1,0.000) (2,0.000) (3,0.000) (4,0.042)};
+\addplot[serieB, thick, mark=square*] coordinates {(1,0.306) (2,0.075) (3,0.153) (4,0.042)};
+\legend{borne inf. $z$ (MILP), oracle exhaustif $v$}
+\end{groupplot}
+\end{tikzpicture}
+\caption{Convergence de la boucle double oracle (N-2, budget 3) : la borne inférieure du
+MILP et la pire perte exacte du plan courant se rejoignent, ce qui certifie le plan}
+\label{fig:convergence}
+\end{figure*}
+
+\subsection{Discussion et limites}
+\paragraph{Validité} Les réseaux et les matrices de trafic sont synthétiques ; même si cinq
+familles aux propriétés différentes sont représentées, une validation sur des topologies et
+des trafics réels, par exemple ceux de SNDlib~\cite{orlowski2010sndlib} ou de l'Internet
+Topology Zoo~\cite{knight2011zoo}, reste nécessaire. Les grands réseaux ne comptent que cinq
+instances par taille, ce qui limite la précision statistique des rapports observés.
+
+\paragraph{Modèle} La règle \enquote{un chemin est limité par son lien le plus saturé} est
+une approximation de la perte réelle de paquets ; elle garantit néanmoins la
+Proposition~\ref{prop:encadrement}. La voie GNN ne traite que les pannes de liens ; les pannes
+de nœuds et de groupes SRLG passent par les méthodes gloutonne et aléatoire.
+
+\paragraph{Défense} La certification exhaustive n'est praticable que pour des réseaux de
+taille modérée ; au-delà, la garantie porte sur les scénarios trouvés par l'attaquant, dont
+la qualité est mesurée en Q1 et Q2. Le coût de chaque itération du MILP croît avec la taille
+du pool et le nombre de sources, et le filtrage des candidats peut exclure de bons plans.
+
+% ================================================================== 7
+\section{Conclusion et perspectives}\label{sec:conclusion}
+Nous avons présenté un laboratoire de durcissement des réseaux IP face aux pannes multiples
+qui associe un évaluateur de dommage tenant compte de la saturation, un attaquant GNN
+entraîné par imitation d'optimums certifiés et un défenseur robuste par double oracle. Sur des
+réseaux jamais vus, l'attaquant approche l'optimum à \pct{98,7} ($k=2$) et \pct{92,1}
+($k=3$) en évaluant une petite fraction des scénarios, et surpasse le glouton tout en restant
+d'un coût quasi constant lorsque la taille du réseau augmente. À budget égal, le défenseur
+réduit de \pct{78} la pire perte N-2 certifiée, contre \pct{20} pour la meilleure référence.
+L'étude d'ablation montre que la recherche en faisceau et l'apprentissage sont les deux
+composants décisifs, et que l'imitation de l'optimum est surtout utile lorsque $k$ croît.
+
+Plusieurs prolongements sont envisagés : (i)~l'évaluation sur des topologies et matrices de
+trafic réelles (SNDlib, Topology Zoo) ; (ii)~l'extension de l'attaquant aux pannes de nœuds et
+de groupes SRLG, par une tête de score par élément ; (iii)~un entraînement progressif sur des
+réseaux de taille croissante, avec des cibles fournies par l'attaquant lui-même au-delà de la
+limite de l'énumération ; (iv)~une génération de candidats de renforcement guidée par les
+coupes exhibées par l'attaquant, pour lever la limite observée sur le filtrage ; et (v)~un
+modèle de coût réaliste (longueur des liens, paliers de capacité) pour aider la décision
+d'investissement.
+
+\noindent\rule{\columnwidth}{0.4pt}
+
+\rubrique{Remerciements}
+Les auteurs remercient le Pr Kamel Karoui pour son encadrement et ses conseils tout au long
+de ce projet.
+
+\rubrique{Disponibilité des données}
+Le code du laboratoire, les modèles entraînés et les résultats bruts (fichiers CSV) sont
+disponibles auprès des auteurs sur demande.
+
+\rubrique{Références}
+\begin{otherlanguage}{english}
+\printbibliography[heading=none]
+\end{otherlanguage}
+
+\end{document}

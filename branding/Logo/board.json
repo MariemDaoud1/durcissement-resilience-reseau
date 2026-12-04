@@ -1,0 +1,32 @@
+{
+  "brand": "TREMPE",
+  "tagline": "Durcissement N-k des réseaux IP",
+  "brief": "Laboratoire de résilience N-k : un attaquant GNN trouve les pires combinaisons de pannes simultanées, un défenseur MILP robuste renforce le réseau sous budget et certifie le résultat. Projet RT4, INSAT.",
+  "adjectives": ["robuste", "rigoureux", "certifié", "technique"],
+  "criteria": "Une idée lisible en un coup d'œil, éviter les clichés (cadenas, bouclier, globe), lisible à 16 px, fonctionne en une couleur, cohérente avec les couleurs du tableau de bord.",
+  "mockups": ["website", "favicon-tab", "readme", "terminal", "badge", "app-icon"],
+  "nav": ["Analyse", "Résultats", "Défense"],
+  "brand_color": "#0E6E8C",
+  "greyscale": false,
+  "designer": "Équipe projet RT4 — INSAT",
+  "round": 2,
+  "concepts": [
+    {
+      "name": "TREMPE",
+      "symbol": "trempe-symbol.svg",
+      "lockup": "trempe-horizontal.svg",
+      "symbol_on_tile": "trempe-symbol-reversed.svg",
+      "lockup_on_dark": "trempe-horizontal-reversed.svg",
+      "tile_color": "#172B3A",
+      "idea": "Un T dessiné en réseau : un lien est coupé (rouge), le T tient grâce à son fût renforcé.",
+      "rationale": [
+        "La trempe durcit l'acier ; « avoir de la trempe », c'est résister : le nom dit le projet",
+        "Le symbole raconte la méthode : attaque, renforcement, le réseau tient",
+        "Mêmes couleurs que le tableau de bord : bleu réseau, rouge lien coupé",
+        "Coupe simplifiée pour le favicon, lisible à 16 px"
+      ]
+    }
+  ],
+  "recommendation": "TREMPE : un nom français fort, une idée unique et un lien direct avec le titre du rapport.",
+  "next_steps": ["Intégrer le logo au tableau de bord (icône de page) et à la page de titre du rapport", "Vérifier la disponibilité du nom avant tout usage public"]
+}
